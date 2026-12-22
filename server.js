@@ -303,23 +303,40 @@ io.on('connection', (socket) => {
   });
 
   // Tes gift tersinkron antara HP 1 (visual) dan HP 2 (suara & kontrol)
+  const TEST_GIFT_MAP = {
+    rose: { name: 'Rose', id: 'test-rose' },
+    donut: { name: 'Doughnut', id: 'test-donut' },
+    coffee: { name: 'Coffee', id: 'test-coffee' },
+    heart: { name: 'Finger Heart', id: 'test-heart' },
+    cap: { name: 'Cap', id: 'test-cap' },
+    crown: { name: 'Crown', id: 'test-crown' },
+    rocket: { name: 'Rocket', id: 'test-rocket' },
+    icecream: { name: 'Ice Cream Cone', id: 'test-icecream' },
+    kiss: { name: 'Kiss', id: 'test-kiss' }
+  };
+
   socket.on('test-gift', (payload) => {
     const giftType = String(payload?.giftType || '').toLowerCase();
     const rawSender = typeof payload?.sender === 'string' ? payload.sender.trim() : '';
     const sender = (rawSender || 'Penonton Uji').slice(0, 40);
 
-    if (giftType !== 'rose' && giftType !== 'donut') {
+    const mapped = TEST_GIFT_MAP[giftType];
+    if (!mapped) {
       return;
     }
 
-    const isRose = giftType === 'rose';
-    console.log(`[Test Gift] ${giftType} dari ${sender} (dipicu oleh ${socket.id})`);
+    const giftName = typeof payload?.giftName === 'string' && payload.giftName.trim()
+      ? payload.giftName.trim().slice(0, 40)
+      : mapped.name;
+
+    console.log(`[Test Gift] ${giftType} (${giftName}) dari ${sender} (dipicu oleh ${socket.id})`);
 
     io.emit('gift-received', {
       sender,
       uniqueId: 'test_user',
-      giftName: isRose ? 'Rose' : 'Doughnut',
-      giftId: isRose ? 'test-rose' : 'test-donut',
+      giftName,
+      giftId: mapped.id,
+      effectKey: giftType,
       repeatCount: 1,
       isTest: true,
       timestamp: Date.now()

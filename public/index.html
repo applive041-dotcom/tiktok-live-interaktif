@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
   <title>TikTok Live Interaktif — Studio 2 HP</title>
-  <meta name="description" content="Asisten TikTok Live Interaktif dengan auto-sapa TTS, efek suara gift, kamera live 9:16, dan sinkronisasi 2 HP." />
+  <meta name="description" content="Asisten TikTok Live Interaktif dengan auto-sapa TTS natural, 9 efek gift lucu, background custom 2-layer MediaPipe, kamera live 9:16, dan sinkronisasi 2 HP." />
   <style>
     :root {
       --bg: #09090b;
-      --surface: rgba(18, 18, 22, 0.88);
-      --surface-solid: #141418;
+      --surface: rgba(16, 16, 20, 0.9);
       --surface-elevated: rgba(255, 255, 255, 0.06);
       --border: rgba(255, 255, 255, 0.11);
       --text: #f4f4f5;
@@ -24,6 +23,8 @@
       --amber-soft: rgba(251, 191, 36, 0.16);
       --emerald: #34d399;
       --emerald-soft: rgba(52, 211, 153, 0.16);
+      --violet: #c084fc;
+      --violet-soft: rgba(168, 85, 247, 0.16);
       --danger: #f87171;
       --radius-lg: 20px;
       --radius-md: 14px;
@@ -51,7 +52,7 @@
     }
 
     /* =========================
-       PANGGUNG KAMERA 9:16
+       PANGGUNG 9:16 (2 LAYER CANVAS)
        ========================= */
     .app-shell {
       position: relative;
@@ -72,9 +73,9 @@
       width: 100%;
       height: 100%;
       max-width: calc(100dvh * 9 / 16);
-      background: #09090b;
+      background: #000;
       overflow: hidden;
-      box-shadow: 0 0 80px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.92);
     }
 
     @media (max-width: 640px) {
@@ -83,16 +84,33 @@
       }
     }
 
-    /* Wrapper animasi gift terpisah dari transform mirror video */
-    .effect-wrapper {
+    /* LAYER BAWAH: Background Custom — SELALU DIAM (tidak pernah ikut animasi gift) */
+    #bgCanvas {
       position: absolute;
       inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      display: none;
+      pointer-events: none;
+    }
+
+    #bgCanvas.active {
+      display: block;
+    }
+
+    /* LAYER VIDEO NORMAL (saat Hapus Background OFF) — transparan agar background hitam tetap diam */
+    .video-anim-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
       width: 100%;
       height: 100%;
       transform-origin: center center;
       will-change: transform, filter;
-      background: #000;
-      overflow: hidden;
+      pointer-events: none;
     }
 
     #cameraVideo {
@@ -103,13 +121,38 @@
       display: block;
       transform-origin: center center;
       transform: scaleX(var(--cam-flip, -1)) scale(var(--cam-zoom, 1));
-      transition: transform 0.2s ease;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #cameraVideo.seg-hidden {
+      opacity: 0;
+      background: transparent;
+    }
+
+    /* LAYER ATAS: Potongan Badan Orang (transparan) — HANYA layer ini yang terkena animasi gift */
+    #personCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: transparent;
+      display: none;
+      transform-origin: center center;
+      will-change: transform, filter;
+      pointer-events: none;
+    }
+
+    #personCanvas.active {
+      display: block;
     }
 
     /* Placeholder saat kamera belum menyala */
     .camera-placeholder {
       position: absolute;
       inset: 0;
+      z-index: 4;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -148,147 +191,339 @@
     }
 
     .placeholder-sub {
-      max-width: 260px;
+      max-width: 270px;
       font-size: 12.5px;
       color: var(--text-muted);
     }
 
-    /* Vignette halus untuk keterbacaan overlay */
+    /* Vignette halus */
     .stage-vignette {
       position: absolute;
       inset: 0;
+      z-index: 6;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 18%, transparent 72%, rgba(0, 0, 0, 0.72) 100%);
+        linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, transparent 16%, transparent 78%, rgba(0, 0, 0, 0.58) 100%);
     }
 
-    /* =========================
-       ANIMASI GIFT REAL-TIME
-       ========================= */
-
-    /* MAWAR: Terlempar tinggi ke atas, miring/berputar, lalu jatuh memantul (~2 detik) */
-    .effect-wrapper.anim-rose {
-      animation: throwRose 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    /* Layer Partikel, Topi/Kacamata, Confetti & Warm Glow */
+    .fx-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      overflow: hidden;
     }
 
-    @keyframes throwRose {
-      0% {
-        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-        filter: brightness(1);
-      }
-      12% {
-        transform: translate3d(0, 4vh, 0) rotate(-3deg) scale(1.04, 0.92);
-      }
-      38% {
-        transform: translate3d(-2vw, -64vh, 0) rotate(-22deg) scale(0.92);
-        filter: brightness(1.18) saturate(1.25);
-      }
-      56% {
-        transform: translate3d(3vw, -52vh, 0) rotate(18deg) scale(0.94);
-      }
-      72% {
-        transform: translate3d(0, 3vh, 0) rotate(-6deg) scale(1.08, 0.88);
-        filter: brightness(1.12);
-      }
-      84% {
-        transform: translate3d(0, -10vh, 0) rotate(4deg) scale(0.98, 1.04);
-      }
-      92% {
-        transform: translate3d(0, 1.5vh, 0) rotate(-1.5deg) scale(1.02, 0.97);
-      }
-      100% {
-        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-        filter: brightness(1);
-      }
-    }
-
-    /* DONAT: Melebar kenyal seperti badan/wajah gendut (5 detik) */
-    .effect-wrapper.anim-donut {
-      animation: donutFat 5s ease-in-out forwards;
-    }
-
-    @keyframes donutFat {
-      0% {
-        transform: scaleX(1) scaleY(1);
-        filter: brightness(1);
-      }
-      10% {
-        transform: scaleX(1.82) scaleY(0.78);
-        filter: brightness(1.08) saturate(1.2);
-      }
-      18% {
-        transform: scaleX(1.6) scaleY(0.9);
-      }
-      26% {
-        transform: scaleX(1.7) scaleY(0.85);
-      }
-      45% {
-        transform: scaleX(1.74) scaleY(0.83) rotate(-1deg);
-      }
-      65% {
-        transform: scaleX(1.68) scaleY(0.86) rotate(1deg);
-      }
-      80% {
-        transform: scaleX(1.7) scaleY(0.85) rotate(0deg);
-        filter: brightness(1.05);
-      }
-      92% {
-        transform: scaleX(0.96) scaleY(1.04);
-      }
-      100% {
-        transform: scaleX(1) scaleY(1);
-        filter: brightness(1);
-      }
-    }
-
-    /* Flash tepi layar halus saat gift masuk */
     .gift-glow {
       position: absolute;
       inset: 0;
+      z-index: 8;
       pointer-events: none;
       opacity: 0;
-      z-index: 8;
+    }
+
+    .gift-glow.warm {
+      box-shadow: inset 0 0 95px rgba(251, 113, 133, 0.85), inset 0 0 42px rgba(251, 146, 60, 0.65);
+      animation: warmPulse 3.4s ease-in-out forwards;
+    }
+
+    .gift-glow.gold {
+      box-shadow: inset 0 0 95px rgba(251, 191, 36, 0.8), inset 0 0 40px rgba(254, 240, 138, 0.55);
+      animation: warmPulse 4s ease-in-out forwards;
     }
 
     .gift-glow.rose {
       box-shadow: inset 0 0 80px rgba(244, 63, 94, 0.72);
-      animation: glowPulse 2s ease-out forwards;
+      animation: glowPulse 2.4s ease-out forwards;
     }
 
     .gift-glow.donut {
-      box-shadow: inset 0 0 88px rgba(251, 191, 36, 0.65);
-      animation: glowPulse 5s ease-out forwards;
+      box-shadow: inset 0 0 80px rgba(251, 191, 36, 0.65);
+      animation: glowPulse 4.6s ease-out forwards;
     }
 
     @keyframes glowPulse {
       0% { opacity: 0; }
       10% { opacity: 1; }
-      82% { opacity: 0.7; }
+      80% { opacity: 0.6; }
       100% { opacity: 0; }
     }
 
+    @keyframes warmPulse {
+      0% { opacity: 0; }
+      14% { opacity: 1; }
+      32% { opacity: 0.45; }
+      52% { opacity: 0.95; }
+      72% { opacity: 0.5; }
+      88% { opacity: 0.8; }
+      100% { opacity: 0; }
+    }
+
+    /* Partikel Hati, Confetti, & Aksesori Emoji */
+    .fx-particle {
+      position: absolute;
+      bottom: 12%;
+      font-size: 28px;
+      user-select: none;
+      animation: floatUp 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg);
+        opacity: 0;
+      }
+      12% {
+        opacity: 1;
+        transform: translate3d(0, -10vh, 0) scale(1.1) rotate(-8deg);
+      }
+      100% {
+        transform: translate3d(var(--drift-x, 20px), -88vh, 0) scale(0.9) rotate(var(--spin, 28deg));
+        opacity: 0;
+      }
+    }
+
+    .fx-confetti {
+      position: absolute;
+      top: -6%;
+      width: 11px;
+      height: 16px;
+      border-radius: 3px;
+      animation: confettiFall 3.2s linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(var(--drift-x, 40px), 108vh, 0) rotate(var(--spin, 540deg));
+        opacity: 0;
+      }
+    }
+
+    .fx-accessory {
+      position: absolute;
+      left: 50%;
+      top: 28%;
+      font-size: 72px;
+      transform: translate(-50%, -50%) scale(0);
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+      animation: accessoryPop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes accessoryPop {
+      0% { transform: translate(-50%, -90%) scale(0.2) rotate(-22deg); opacity: 0; }
+      18% { transform: translate(-50%, -50%) scale(1.18) rotate(-8deg); opacity: 1; }
+      30% { transform: translate(-50%, -50%) scale(1) rotate(-10deg); opacity: 1; }
+      75% { transform: translate(-50%, -50%) scale(1.04) rotate(-6deg); opacity: 1; }
+      100% { transform: translate(-50%, -85%) scale(0.6) rotate(10deg); opacity: 0; }
+    }
+
     /* =========================
-       POP-UP TEKS GIFT
+       9 ANIMASI GIFT HANYA PADA #personCanvas / #videoAnimLayer
+       ========================= */
+
+    /* 1) MAWAR (Rose): Mengecil ke belakang (scale 0.45) lalu terlempar cepat ke atas (-130%) sambil berputar */
+    .anim-rose {
+      animation: giftRose 2.4s ease-in-out forwards;
+    }
+
+    @keyframes giftRose {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        filter: brightness(1);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      /* Tahap 1: Mengecil ke belakang seperti terhisap / ancang-ancang */
+      20% {
+        transform: translate3d(0, 4%, 0) scale(0.45) rotate(-6deg);
+        filter: brightness(1.08);
+      }
+      28% {
+        transform: translate3d(0, 6%, 0) scale(0.42) rotate(-8deg);
+        animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.35);
+      }
+      /* Tahap 2: Melesat terlempar cepat ke atas sambil berputar */
+      56% {
+        transform: translate3d(-4%, -130%, 0) scale(0.8) rotate(-32deg);
+        filter: brightness(1.22) saturate(1.25);
+        animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      62% {
+        transform: translate3d(4%, -126%, 0) scale(0.78) rotate(24deg);
+      }
+      /* Mendarat kembali normal dengan pantulan halus */
+      84% {
+        transform: translate3d(0, 3%, 0) scale(1.05, 0.95) rotate(-4deg);
+        filter: brightness(1.06);
+      }
+      92% {
+        transform: translate3d(0, -3%, 0) scale(0.98, 1.02) rotate(2deg);
+      }
+      100% {
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+        filter: brightness(1);
+      }
+    }
+
+    /* 2) DONAT (Doughnut): Menggendut/melebar lucu sambil bergoyang kanan-kiri */
+    .anim-donut {
+      animation: giftDonut 4.6s ease-in-out forwards;
+    }
+
+    @keyframes giftDonut {
+      0% { transform: scaleX(1) scaleY(1) rotate(0deg); }
+      10% { transform: scaleX(1.68) scaleY(0.81) rotate(-2deg); filter: brightness(1.08) saturate(1.18); }
+      20% { transform: scaleX(1.58) scaleY(0.86) rotate(4deg); }
+      32% { transform: scaleX(1.62) scaleY(0.84) rotate(-4deg); }
+      44% { transform: scaleX(1.6) scaleY(0.85) rotate(4deg); }
+      56% { transform: scaleX(1.62) scaleY(0.84) rotate(-3.5deg); }
+      68% { transform: scaleX(1.6) scaleY(0.85) rotate(3deg); }
+      80% { transform: scaleX(1.54) scaleY(0.88) rotate(-1.5deg); }
+      92% { transform: scaleX(0.96) scaleY(1.04) rotate(0deg); }
+      100% { transform: scaleX(1) scaleY(1) rotate(0deg); filter: brightness(1); }
+    }
+
+    /* 3) KOPI / TEH: Bergetar cepat (shake/jitter kafein) */
+    .anim-coffee {
+      animation: giftCoffee 2.6s linear forwards;
+    }
+
+    @keyframes giftCoffee {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      6% { transform: translate3d(-12px, -5px, 0) rotate(-3deg); }
+      12% { transform: translate3d(13px, 4px, 0) rotate(3deg); }
+      18% { transform: translate3d(-14px, 6px, 0) rotate(-3.5deg); }
+      24% { transform: translate3d(12px, -6px, 0) rotate(3deg); }
+      30% { transform: translate3d(-11px, -3px, 0) rotate(-2.5deg); }
+      36% { transform: translate3d(14px, 5px, 0) rotate(3.2deg); }
+      42% { transform: translate3d(-13px, 3px, 0) rotate(-2.8deg); }
+      48% { transform: translate3d(11px, -6px, 0) rotate(2.6deg); }
+      54% { transform: translate3d(-10px, 5px, 0) rotate(-2.4deg); }
+      60% { transform: translate3d(10px, -4px, 0) rotate(2.2deg); }
+      66% { transform: translate3d(-8px, -3px, 0) rotate(-1.8deg); }
+      72% { transform: translate3d(7px, 4px, 0) rotate(1.5deg); }
+      80% { transform: translate3d(-5px, -2px, 0) rotate(-1deg); }
+      88% { transform: translate3d(3px, 2px, 0) rotate(0.6deg); }
+    }
+
+    /* 4) HATI JARI / LOVE: Heartbeat bounce lembut */
+    .anim-heart {
+      animation: giftHeart 3.2s ease-in-out forwards;
+    }
+
+    @keyframes giftHeart {
+      0% { transform: translateY(0) scale(1); }
+      12% { transform: translateY(-4%) scale(1.08); }
+      22% { transform: translateY(0) scale(0.98); }
+      34% { transform: translateY(-5%) scale(1.1); }
+      46% { transform: translateY(0) scale(0.99); }
+      58% { transform: translateY(-4%) scale(1.08); }
+      70% { transform: translateY(0) scale(0.98); }
+      82% { transform: translateY(-3%) scale(1.05); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    /* 5) TOPI / KACAMATA: Miring gaya ke samping */
+    .anim-cap {
+      animation: giftCap 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes giftCap {
+      0% { transform: rotate(0deg) translateX(0) scale(1); }
+      18% { transform: rotate(-12deg) translateX(-4%) scale(1.05); }
+      32% { transform: rotate(-9deg) translateX(-2%) scale(1.04); }
+      55% { transform: rotate(10deg) translateX(3%) scale(1.04); }
+      78% { transform: rotate(-6deg) translateX(-1%) scale(1.02); }
+      100% { transform: rotate(0deg) translateX(0) scale(1); }
+    }
+
+    /* 6) MAHKOTA / SINGA / PAUS: Membesar gagah (zoom in 1.25) */
+    .anim-crown {
+      animation: giftCrown 4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes giftCrown {
+      0% { transform: scale(1); filter: brightness(1); }
+      16% { transform: scale(1.25); filter: brightness(1.18) drop-shadow(0 0 28px rgba(251, 191, 36, 0.65)); }
+      50% { transform: scale(1.28) translateY(-1.5%); filter: brightness(1.22) drop-shadow(0 0 36px rgba(251, 191, 36, 0.72)); }
+      82% { transform: scale(1.22); filter: brightness(1.12); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    /* 7) ROKET / PESAWAT: Miring lalu melesat diagonal ke pojok kanan atas */
+    .anim-rocket {
+      animation: giftRocket 2.8s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes giftRocket {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+      16% { transform: translate3d(-4%, 4%, 0) rotate(26deg) scale(0.86); opacity: 1; }
+      48% { transform: translate3d(115%, -125%, 0) rotate(42deg) scale(0.68); opacity: 0.9; }
+      58% { transform: translate3d(-90%, 100%, 0) rotate(32deg) scale(0.75); opacity: 0; }
+      62% { transform: translate3d(-60%, 70%, 0) rotate(20deg) scale(0.85); opacity: 0.85; }
+      86% { transform: translate3d(2%, -2%, 0) rotate(-3deg) scale(1.03); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+    }
+
+    /* 8) ES KRIM / PANDA / PARFUM: Mencair / gepeng ke bawah (scaleY 0.55) lalu membal */
+    .anim-icecream {
+      transform-origin: center bottom !important;
+      animation: giftIceCream 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes giftIceCream {
+      0% { transform: scaleX(1) scaleY(1); }
+      22% { transform: scaleX(1.26) scaleY(0.55); filter: brightness(1.06); }
+      42% { transform: scaleX(1.32) scaleY(0.52); }
+      58% { transform: scaleX(0.92) scaleY(1.16); }
+      72% { transform: scaleX(1.08) scaleY(0.9); }
+      86% { transform: scaleX(0.97) scaleY(1.04); }
+      100% { transform: scaleX(1) scaleY(1); filter: brightness(1); }
+    }
+
+    /* 9) CIUMAN / PELUKAN: Memutar pelan lembut + gelombang warna hangat */
+    .anim-kiss {
+      animation: giftKiss 3.4s ease-in-out forwards;
+    }
+
+    @keyframes giftKiss {
+      0% { transform: rotate(0deg) scale(1); filter: saturate(1); }
+      20% { transform: rotate(-7deg) scale(1.06); filter: saturate(1.22) brightness(1.08); }
+      45% { transform: rotate(7deg) scale(1.09); filter: saturate(1.25) brightness(1.1); }
+      70% { transform: rotate(-6deg) scale(1.05); filter: saturate(1.18); }
+      86% { transform: rotate(3deg) scale(1.02); }
+      100% { transform: rotate(0deg) scale(1); filter: saturate(1) brightness(1); }
+    }
+
+    /* =========================
+       BANNER / TOAST GIFT
        ========================= */
     .gift-popup {
       position: absolute;
       left: 50%;
-      top: 16%;
-      z-index: 15;
-      width: calc(100% - 32px);
-      max-width: 380px;
-      padding: 14px 18px;
+      top: calc(var(--safe-top) + 58px);
+      z-index: 16;
+      width: calc(100% - 28px);
+      max-width: 390px;
+      padding: 12px 16px;
       border-radius: 18px;
-      background: rgba(12, 12, 16, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 12, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
-      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      gap: 12px;
       pointer-events: none;
       opacity: 0;
       transform: translate(-50%, -18px) scale(0.92);
-      transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.25s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .gift-popup.visible {
@@ -296,53 +531,71 @@
       transform: translate(-50%, 0) scale(1);
     }
 
-    .gift-popup.rose {
-      border-color: rgba(251, 113, 133, 0.55);
-      box-shadow: 0 18px 48px rgba(244, 63, 94, 0.32);
+    .gift-popup-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
 
-    .gift-popup.donut {
-      border-color: rgba(251, 191, 36, 0.55);
-      box-shadow: 0 18px 48px rgba(251, 191, 36, 0.28);
+    .gift-popup-body {
+      min-width: 0;
+      flex: 1;
     }
 
-    .gift-popup-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 4px;
-    }
-
-    .gift-popup.rose .gift-popup-label { color: var(--rose); }
-    .gift-popup.donut .gift-popup-label { color: var(--amber); }
-
-    .gift-popup-text {
-      font-size: 17px;
+    .gift-popup-name {
+      font-size: 16px;
       font-weight: 800;
-      line-height: 1.3;
+      line-height: 1.25;
       color: #fff;
-      text-wrap: balance;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    /* Banner sapaan penonton masuk singkat */
+    .gift-popup-sender {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--cyan);
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .gift-popup.accent-rose { border-color: rgba(251, 113, 133, 0.65); }
+    .gift-popup.accent-donut { border-color: rgba(251, 191, 36, 0.65); }
+    .gift-popup.accent-coffee { border-color: rgba(217, 119, 6, 0.65); }
+    .gift-popup.accent-heart { border-color: rgba(244, 63, 94, 0.72); }
+    .gift-popup.accent-cap { border-color: rgba(56, 189, 248, 0.65); }
+    .gift-popup.accent-crown { border-color: rgba(250, 204, 21, 0.8); }
+    .gift-popup.accent-rocket { border-color: rgba(96, 165, 250, 0.7); }
+    .gift-popup.accent-icecream { border-color: rgba(232, 121, 249, 0.65); }
+    .gift-popup.accent-kiss { border-color: rgba(251, 146, 60, 0.7); }
+
+    /* Toast Penonton Masuk */
     .member-toast {
       position: absolute;
       left: 14px;
-      top: calc(var(--safe-top) + 60px);
+      bottom: calc(var(--safe-bottom) + 20px);
       z-index: 12;
       max-width: calc(100% - 28px);
       padding: 8px 12px;
       border-radius: 12px;
-      background: rgba(12, 12, 16, 0.72);
-      border: 1px solid rgba(34, 211, 238, 0.32);
+      background: rgba(12, 12, 16, 0.76);
+      border: 1px solid rgba(34, 211, 238, 0.35);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       font-size: 12.5px;
       color: var(--text);
       pointer-events: none;
       opacity: 0;
-      transform: translateY(-6px);
+      transform: translateY(8px);
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
@@ -351,9 +604,7 @@
       transform: translateY(0);
     }
 
-    .member-toast strong {
-      color: var(--cyan);
-    }
+    .member-toast strong { color: var(--cyan); }
 
     /* =========================
        TOP BAR & MODE BERSIH
@@ -378,7 +629,7 @@
       gap: 7px;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(12, 12, 16, 0.74);
+      background: rgba(12, 12, 16, 0.76);
       border: 1px solid var(--border);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -399,20 +650,9 @@
       background: var(--text-muted);
     }
 
-    .status-dot.online {
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
-    }
-
-    .status-dot.waiting {
-      background: var(--amber);
-      animation: blinkDot 1.1s infinite ease-in-out;
-    }
-
-    .status-dot.error {
-      background: var(--danger);
-      box-shadow: 0 0 10px var(--danger);
-    }
+    .status-dot.online { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .status-dot.waiting { background: var(--amber); animation: blinkDot 1.1s infinite ease-in-out; }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
 
     @keyframes blinkDot {
       0%, 100% { opacity: 1; }
@@ -426,21 +666,15 @@
       padding: 7px 12px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(12, 12, 16, 0.78);
+      background: rgba(12, 12, 16, 0.8);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: #fff;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.18s ease, transform 0.15s ease;
     }
 
-    .clean-btn:active {
-      transform: scale(0.95);
-    }
-
-    /* Tombol kecil transparan di pojok untuk membuka panel saat Mode Bersih aktif */
     .restore-panel-btn {
       position: absolute;
       top: calc(var(--safe-top) + 12px);
@@ -451,20 +685,18 @@
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.24);
       background: rgba(0, 0, 0, 0.28);
-      color: rgba(255, 255, 255, 0.78);
+      color: rgba(255, 255, 255, 0.82);
       display: none;
       place-items: center;
       cursor: pointer;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       opacity: 0.42;
-      transition: opacity 0.2s ease, transform 0.15s ease;
+      transition: opacity 0.2s ease;
     }
 
     .restore-panel-btn:hover,
-    .restore-panel-btn:active {
-      opacity: 1;
-    }
+    .restore-panel-btn:active { opacity: 1; }
 
     body.clean-mode .control-drawer,
     body.clean-mode .top-bar,
@@ -474,15 +706,9 @@
       transform: translateY(16px);
     }
 
-    body.clean-mode .top-bar {
-      transform: translateY(-16px);
-    }
+    body.clean-mode .top-bar { transform: translateY(-16px); }
+    body.clean-mode .restore-panel-btn { display: grid; }
 
-    body.clean-mode .restore-panel-btn {
-      display: grid;
-    }
-
-    /* Tombol mini untuk buka/tutup drawer tanpa masuk mode bersih penuh */
     .drawer-fab {
       position: absolute;
       right: 12px;
@@ -491,7 +717,7 @@
       padding: 10px 14px;
       border-radius: 999px;
       border: 1px solid rgba(34, 211, 238, 0.45);
-      background: rgba(14, 14, 20, 0.9);
+      background: rgba(14, 14, 20, 0.92);
       color: #fff;
       font-size: 12.5px;
       font-weight: 700;
@@ -500,13 +726,10 @@
       gap: 7px;
       cursor: pointer;
       backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
     }
 
-    .drawer-fab.visible {
-      display: inline-flex;
-    }
+    .drawer-fab.visible { display: inline-flex; }
 
     /* =========================
        PANEL KONTROL (DRAWER)
@@ -526,7 +749,7 @@
       border-top-right-radius: var(--radius-lg);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.72);
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     }
 
@@ -544,11 +767,7 @@
       flex-shrink: 0;
     }
 
-    .drawer-title-group {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
+    .drawer-title-group { display: flex; align-items: center; gap: 9px; }
 
     .brand-dot {
       width: 10px;
@@ -558,17 +777,8 @@
       box-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
     }
 
-    .drawer-title {
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
-
-    .drawer-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
+    .drawer-title { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+    .drawer-sub { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
     .icon-btn {
       width: 32px;
@@ -591,7 +801,6 @@
       overscroll-behavior: contain;
     }
 
-    /* Card Section */
     .card {
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid rgba(255, 255, 255, 0.085);
@@ -617,12 +826,7 @@
       color: var(--text-muted);
     }
 
-    /* Toggle Peran Perangkat (2 HP Sinkron) */
-    .role-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
     .role-toggle {
       display: flex;
@@ -638,21 +842,9 @@
       transition: all 0.18s ease;
     }
 
-    .role-toggle .role-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .role-toggle .role-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-    }
-
-    .role-toggle .role-state {
+    .role-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .role-label { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.25; }
+    .role-state {
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.05em;
@@ -661,88 +853,65 @@
       background: rgba(255, 255, 255, 0.08);
       color: var(--text-muted);
     }
+    .role-hint { font-size: 10.5px; color: var(--text-muted); }
 
-    .role-toggle .role-hint {
-      font-size: 10.5px;
-      color: var(--text-muted);
-    }
+    .role-toggle.active-sound { border-color: rgba(52, 211, 153, 0.55); background: var(--emerald-soft); }
+    .role-toggle.active-sound .role-state { background: var(--emerald); color: #052e16; }
 
-    .role-toggle.active-sound {
-      border-color: rgba(52, 211, 153, 0.55);
-      background: var(--emerald-soft);
-    }
+    .role-toggle.active-camera { border-color: rgba(34, 211, 238, 0.55); background: var(--cyan-soft); }
+    .role-toggle.active-camera .role-state { background: var(--cyan); color: #083344; }
 
-    .role-toggle.active-sound .role-state {
-      background: var(--emerald);
-      color: #052e16;
-    }
+    .role-toggle.active-bg { border-color: rgba(192, 132, 252, 0.65); background: var(--violet-soft); }
+    .role-toggle.active-bg .role-state { background: var(--violet); color: #1e1b4b; }
 
-    .role-toggle.active-camera {
-      border-color: rgba(34, 211, 238, 0.55);
-      background: var(--cyan-soft);
-    }
-
-    .role-toggle.active-camera .role-state {
-      background: var(--cyan);
-      color: #083344;
-    }
-
-    /* Inputs & Buttons */
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field-label {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
 
     input[type="text"],
-    input[type="number"] {
+    input[type="number"],
+    select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: var(--radius-sm);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(0, 0, 0, 0.42);
+      background: rgba(0, 0, 0, 0.48);
       color: #fff;
-      font-size: 13.5px;
+      font-size: 13px;
       font-family: inherit;
       outline: none;
-      transition: border-color 0.15s ease;
     }
 
     input[type="text"]:focus,
-    input[type="number"]:focus {
-      border-color: var(--cyan);
+    input[type="number"]:focus,
+    select:focus { border-color: var(--cyan); }
+
+    select option { background: #141418; color: #fff; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--cyan);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 10px 12px;
+      gap: 5px;
+      padding: 10px 11px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.08);
@@ -751,55 +920,30 @@
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+      transition: background 0.15s ease, transform 0.12s ease;
       white-space: nowrap;
     }
 
-    .btn:active {
-      transform: scale(0.97);
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #06b6d4, #0891b2); border-color: rgba(34, 211, 238, 0.5); }
+    .btn-danger { background: var(--rose-soft); border-color: rgba(244, 63, 94, 0.48); color: #fda4af; }
+    .btn-active { background: var(--cyan-soft); border-color: rgba(34, 211, 238, 0.5); color: #67e8f9; }
+    .btn-sm { padding: 7px 9px; font-size: 11.5px; }
+
+    .gift-test-btn {
+      white-space: normal;
+      text-align: center;
+      line-height: 1.2;
+      min-height: 46px;
+      padding: 7px 5px;
+      font-size: 11px;
+      flex-direction: column;
+      gap: 2px;
+      background: rgba(255, 255, 255, 0.055);
     }
 
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .gift-test-btn .emoji { font-size: 17px; line-height: 1; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, #06b6d4, #0891b2);
-      border-color: rgba(34, 211, 238, 0.5);
-      color: #fff;
-    }
-
-    .btn-danger {
-      background: var(--rose-soft);
-      border-color: rgba(244, 63, 94, 0.48);
-      color: #fda4af;
-    }
-
-    .btn-rose {
-      background: var(--rose-soft);
-      border-color: rgba(251, 113, 133, 0.45);
-      color: #fecdd3;
-    }
-
-    .btn-donut {
-      background: var(--amber-soft);
-      border-color: rgba(251, 191, 36, 0.45);
-      color: #fde68a;
-    }
-
-    .btn-active {
-      background: var(--cyan-soft);
-      border-color: rgba(34, 211, 238, 0.5);
-      color: #67e8f9;
-    }
-
-    .btn-sm {
-      padding: 7px 9px;
-      font-size: 11.5px;
-    }
-
-    /* Status Box */
     .status-banner {
       display: flex;
       align-items: center;
@@ -812,25 +956,47 @@
       color: var(--text-muted);
     }
 
-    .status-banner.online {
-      background: var(--emerald-soft);
-      border-color: rgba(52, 211, 153, 0.35);
-      color: #a7f3d0;
+    .status-banner.online { background: var(--emerald-soft); border-color: rgba(52, 211, 153, 0.35); color: #a7f3d0; }
+    .status-banner.waiting { background: var(--amber-soft); border-color: rgba(251, 191, 36, 0.35); color: #fde68a; }
+    .status-banner.error { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.38); color: #fecaca; }
+
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.34);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
     }
 
-    .status-banner.waiting {
-      background: var(--amber-soft);
-      border-color: rgba(251, 191, 36, 0.35);
-      color: #fde68a;
+    .preset-btn.active {
+      border-color: rgba(192, 132, 252, 0.85);
+      background: rgba(168, 85, 247, 0.2);
+      box-shadow: 0 0 0 1px rgba(192, 132, 252, 0.35);
     }
 
-    .status-banner.error {
-      background: rgba(248, 113, 113, 0.14);
-      border-color: rgba(248, 113, 113, 0.38);
-      color: #fecaca;
+    .preset-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.22);
     }
 
-    /* File Audio Picker */
+    .swatch-neon { background: linear-gradient(135deg, #2e1065 0%, #6b21a8 45%, #0284c7 100%); }
+    .swatch-gaming { background: linear-gradient(135deg, #1e1b4b 0%, #991b1b 50%, #1d4ed8 100%); }
+    .swatch-stage { background: radial-gradient(circle at 50% 0%, #f59e0b 0%, #0f172a 60%, #020617 100%); }
+    .swatch-green { background: #00b140; }
+
     .file-card {
       display: flex;
       flex-direction: column;
@@ -841,32 +1007,11 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
     }
 
-    .file-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
+    .file-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .file-card-name { font-size: 12px; font-weight: 700; }
+    .file-status { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .file-card-name {
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .file-status {
-      font-size: 11px;
-      color: var(--text-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    input[type="file"] {
-      width: 100%;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
+    input[type="file"] { width: 100%; font-size: 11px; color: var(--text-muted); }
     input[type="file"]::file-selector-button {
       margin-right: 8px;
       padding: 5px 9px;
@@ -879,30 +1024,10 @@
       cursor: pointer;
     }
 
-    /* Slider Volume */
-    .slider-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    input[type="range"] { flex: 1; accent-color: var(--cyan); height: 6px; cursor: pointer; }
+    .mono-val { min-width: 46px; text-align: right; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cyan); }
 
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--cyan);
-      height: 6px;
-      cursor: pointer;
-    }
-
-    .mono-val {
-      min-width: 38px;
-      text-align: right;
-      font-size: 12px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--cyan);
-    }
-
-    /* Activity Log (maks 20 baris) */
     .log-list {
       max-height: 170px;
       overflow-y: auto;
@@ -922,74 +1047,58 @@
       word-break: break-word;
     }
 
-    .log-item .log-time {
-      color: var(--text-muted);
-      margin-right: 6px;
-      font-size: 10.5px;
-    }
-
+    .log-item .log-time { color: var(--text-muted); margin-right: 6px; font-size: 10.5px; }
     .log-item.join { border-left-color: var(--cyan); }
     .log-item.rose { border-left-color: var(--rose); }
     .log-item.donut { border-left-color: var(--amber); }
     .log-item.status { border-left-color: var(--emerald); }
     .log-item.error { border-left-color: var(--danger); color: #fecaca; }
 
-    .helper-note {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    /* Custom Scrollbar */
-    .drawer-scroll::-webkit-scrollbar,
-    .log-list::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    .drawer-scroll::-webkit-scrollbar-thumb,
-    .log-list::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.16);
-      border-radius: 999px;
-    }
-
-    .test-stack-btn {
-      white-space: normal;
-      text-align: center;
-      line-height: 1.25;
-      min-height: 44px;
-      padding: 8px 6px;
-      font-size: 11.5px;
-    }
+    .helper-note { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .drawer-scroll::-webkit-scrollbar, .log-list::-webkit-scrollbar { width: 4px; }
+    .drawer-scroll::-webkit-scrollbar-thumb, .log-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <div class="stage-frame">
 
-      <!-- Panggung Video Kamera Live Full-Screen (9:16) -->
-      <div id="effectWrapper" class="effect-wrapper">
+      <!-- LAYER 1 (BAWAH): Background Custom — SELALU DIAM -->
+      <canvas id="bgCanvas" width="720" height="1280"></canvas>
+
+      <!-- LAYER 2 (NORMAL VIDEO): Saat Hapus Background OFF -->
+      <div id="videoAnimLayer" class="video-anim-layer">
         <video id="cameraVideo" autoplay playsinline muted></video>
-        <div id="cameraPlaceholder" class="camera-placeholder">
-          <div class="placeholder-ring">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
-              <circle cx="12" cy="13" r="3"></circle>
-            </svg>
-          </div>
-          <div class="placeholder-title">Panggung Kamera Live 9:16</div>
-          <div id="placeholderSub" class="placeholder-sub">
-            Aktifkan "Kamera di HP ini" untuk HP 1, atau biarkan mati di HP 2 (khusus Suara TTS &amp; Kontrol).
-          </div>
+      </div>
+
+      <!-- LAYER 3 (ATAS): Potongan Badan Orang Transparan — HANYA layer ini yang bergerak saat gift -->
+      <canvas id="personCanvas" width="720" height="1280"></canvas>
+
+      <!-- Placeholder saat kamera belum menyala -->
+      <div id="cameraPlaceholder" class="camera-placeholder">
+        <div class="placeholder-ring">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+            <circle cx="12" cy="13" r="3"></circle>
+          </svg>
+        </div>
+        <div class="placeholder-title">Panggung Kamera Live 9:16</div>
+        <div id="placeholderSub" class="placeholder-sub">
+          Aktifkan "Kamera di HP ini" untuk HP 1, atau biarkan mati di HP 2 (khusus Suara TTS &amp; Kontrol).
         </div>
       </div>
 
-      <div id="giftGlow" class="gift-glow"></div>
       <div class="stage-vignette"></div>
+      <div id="fxOverlay" class="fx-overlay"></div>
+      <div id="giftGlow" class="gift-glow"></div>
 
-      <!-- Pop-up Gift -->
+      <!-- Banner / Toast Gift Masuk -->
       <div id="giftPopup" class="gift-popup" role="status" aria-live="polite">
-        <div id="giftPopupLabel" class="gift-popup-label">GIFT MASUK</div>
-        <div id="giftPopupText" class="gift-popup-text">Terima kasih!</div>
+        <div id="giftPopupIcon" class="gift-popup-icon">🎁</div>
+        <div class="gift-popup-body">
+          <div id="giftPopupName" class="gift-popup-name">Nama Gift</div>
+          <div id="giftPopupSender" class="gift-popup-sender">dari @Pengirim</div>
+        </div>
       </div>
 
       <!-- Toast Penonton Masuk -->
@@ -1090,15 +1199,40 @@
             </div>
           </div>
 
-          <!-- 3. Tombol Pengujian Sinkron -->
+          <!-- 3. Tombol Pengujian 9 Efek Gift Lucu (Sinkron HP 1 & HP 2) -->
           <div class="card">
             <div class="card-header">
-              <span class="card-title">Pengujian Sinkron (HP 1 &amp; HP 2)</span>
+              <span class="card-title">Tes 9 Efek Gift Lucu (HP 1 &amp; HP 2)</span>
+              <button id="testGreetingBtn" type="button" class="btn btn-sm btn-active" style="padding:4px 9px;font-size:11px;">Tes Sapaan</button>
             </div>
             <div class="grid-3">
-              <button id="testGreetingBtn" type="button" class="btn test-stack-btn">Tes Sapaan</button>
-              <button id="testRoseBtn" type="button" class="btn btn-rose test-stack-btn">Tes Mawar<br/>(Lempar + Suara)</button>
-              <button id="testDonutBtn" type="button" class="btn btn-donut test-stack-btn">Tes Donat<br/>(Gendut + Suara)</button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="rose" data-test-name="Rose">
+                <span class="emoji">🌹</span><span>Mawar<br/>Terlempar</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="donut" data-test-name="Doughnut">
+                <span class="emoji">🍩</span><span>Donat<br/>Gendut</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="coffee" data-test-name="Coffee">
+                <span class="emoji">☕</span><span>Kopi/Teh<br/>Getar</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="heart" data-test-name="Finger Heart">
+                <span class="emoji">🫶</span><span>Hati Jari<br/>Bounce</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="cap" data-test-name="Cap">
+                <span class="emoji">🧢</span><span>Topi<br/>Kacamata</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="crown" data-test-name="Crown">
+                <span class="emoji">👑</span><span>Mahkota<br/>Confetti</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="rocket" data-test-name="Rocket">
+                <span class="emoji">🚀</span><span>Roket<br/>Terbang</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="icecream" data-test-name="Ice Cream Cone">
+                <span class="emoji">🍦</span><span>Es Krim<br/>Gepeng</span>
+              </button>
+              <button type="button" class="btn gift-test-btn" data-test-gift="kiss" data-test-name="Kiss">
+                <span class="emoji">💋</span><span>Ciuman<br/>Hangat</span>
+              </button>
             </div>
           </div>
 
@@ -1125,27 +1259,97 @@
             </div>
           </div>
 
-          <!-- 5. Sapaan Penonton Baru (TTS Otomatis) -->
+          <!-- 5. Fitur Background Custom (2 Layer Canvas + Feather Halus) -->
           <div class="card">
             <div class="card-header">
-              <span class="card-title">Sapaan Penonton Baru (TTS id-ID)</span>
+              <span class="card-title">Fitur Background Custom (Hanya Badan)</span>
+              <span id="bgModelStatus" class="drawer-sub">Siap</span>
+            </div>
+            <button id="toggleBgRemoveBtn" type="button" class="role-toggle" style="width: 100%;">
+              <div class="role-row">
+                <span class="role-label">Hapus Background (Hanya Badan)</span>
+                <span id="bgRemoveStateBadge" class="role-state">OFF</span>
+              </div>
+              <span class="role-hint">2 Layer: Background diam • Hanya badan yang kena efek gift</span>
+            </button>
+            <div class="field">
+              <span class="field-label">Preset Background Cepat</span>
+              <div class="preset-grid">
+                <button type="button" class="preset-btn active" data-preset="neon">
+                  <span class="preset-swatch swatch-neon"></span><span>Studio Neon</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="gaming">
+                  <span class="preset-swatch swatch-gaming"></span><span>Gaming Room</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="stage">
+                  <span class="preset-swatch swatch-stage"></span><span>Panggung Live</span>
+                </button>
+                <button type="button" class="preset-btn" data-preset="greenscreen">
+                  <span class="preset-swatch swatch-green"></span><span>Green Screen</span>
+                </button>
+              </div>
+            </div>
+            <div class="file-card">
+              <div class="file-card-top">
+                <span class="file-card-name" style="color: var(--violet);">Pilih Gambar Background</span>
+                <button id="clearBgImageBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset</button>
+              </div>
+              <input id="bgImageInput" type="file" accept="image/*" />
+              <div id="bgImageStatus" class="file-status">Belum ada gambar custom (memakai preset)</div>
             </div>
             <div class="field">
-              <label class="field-label" for="greetingTemplate">Template Sapaan (gunakan {nama})</label>
-              <input id="greetingTemplate" type="text" value="Halo {nama}, selamat bergabung di live!" />
-            </div>
-            <div class="row">
-              <div class="field" style="width: 130px; flex-shrink: 0;">
-                <label class="field-label" for="cooldownInput">Cooldown (detik)</label>
-                <input id="cooldownInput" type="number" min="0" max="60" step="1" value="3" />
+              <div class="card-header">
+                <label class="field-label" for="bgSensitivitySlider">Sensitivitas Pemisahan (0.50 - 0.95)</label>
+                <button id="resetBgSensitivityBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 0.75</button>
               </div>
-              <div class="helper-note" style="padding-top: 16px;">
-                Menggunakan antrean otomatis agar suara tidak bertabrakan saat ramai penonton.
+              <div class="slider-row">
+                <input id="bgSensitivitySlider" type="range" min="0.50" max="0.95" step="0.01" value="0.75" />
+                <span id="bgSensitivityVal" class="mono-val">0.75</span>
+              </div>
+            </div>
+            <div class="field">
+              <div class="card-header">
+                <label class="field-label" for="bgFeatherSlider">Kehalusan Tepi / Feather (px)</label>
+                <button id="resetBgFeatherBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 3px</button>
+              </div>
+              <div class="slider-row">
+                <input id="bgFeatherSlider" type="range" min="0" max="10" step="0.5" value="3" />
+                <span id="bgFeatherVal" class="mono-val">3px</span>
               </div>
             </div>
           </div>
 
-          <!-- 6. Efek Suara Gift Custom -->
+          <!-- 6. Sapaan Penonton Baru (TTS Natural id-ID) -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Sapaan Penonton Baru (TTS Natural)</span>
+            </div>
+            <div class="field">
+              <label class="field-label" for="voiceSelect">Pilihan Suara (Otomatis prioritas suara paling natural)</label>
+              <select id="voiceSelect">
+                <option value="">Otomatis (Paling Natural)</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="randomGreetingToggle" type="checkbox" checked />
+              <span>Gunakan variasi kalimat sapaan natural (acak)</span>
+            </label>
+            <div class="field">
+              <label class="field-label" for="greetingTemplate">Template Custom (jika acak OFF, gunakan {nama})</label>
+              <input id="greetingTemplate" type="text" value="Hai kak {nama}, selamat datang ya di live kita!" />
+            </div>
+            <div class="row">
+              <div class="field" style="width: 120px; flex-shrink: 0;">
+                <label class="field-label" for="cooldownInput">Cooldown (detik)</label>
+                <input id="cooldownInput" type="number" min="0" max="60" step="1" value="3" />
+              </div>
+              <div class="helper-note" style="padding-top: 16px;">
+                Rate santai <strong>0.95</strong> • Pitch ramah <strong>1.05</strong> • Antrean otomatis.
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Efek Suara Gift Custom (Lokal di Browser) -->
           <div class="card">
             <div class="card-header">
               <span class="card-title">Efek Suara Gift Custom (Lokal)</span>
@@ -1158,7 +1362,6 @@
               <input id="roseAudioInput" type="file" accept="audio/*" />
               <div id="roseAudioStatus" class="file-status">Belum ada file (memakai suara efek bawaan)</div>
             </div>
-
             <div class="file-card">
               <div class="file-card-top">
                 <span class="file-card-name" style="color: var(--amber);">Suara Gift DONAT</span>
@@ -1167,7 +1370,6 @@
               <input id="donutAudioInput" type="file" accept="audio/*" />
               <div id="donutAudioStatus" class="file-status">Belum ada file (memakai suara efek bawaan)</div>
             </div>
-
             <div class="field">
               <label class="field-label" for="volumeSlider">Volume Audio Efek</label>
               <div class="slider-row">
@@ -1177,7 +1379,7 @@
             </div>
           </div>
 
-          <!-- 7. Log Aktivitas Real-Time -->
+          <!-- 8. Log Aktivitas Real-Time -->
           <div class="card">
             <div class="card-header">
               <span class="card-title">Log Aktivitas Real-Time (Maks. 20)</span>
@@ -1191,23 +1393,139 @@
     </div>
   </div>
 
-  <!-- Wajib dari Socket.IO server -->
+  <!-- MediaPipe Selfie Segmentation (CDN) & Socket.IO server -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     (() => {
-      const STORAGE_KEY = 'tiktok_live_interaktif_settings_v1';
+      const STORAGE_KEY = 'tiktok_live_interaktif_settings_v2';
       const MAX_LOGS = 20;
       const MAX_QUEUE = 15;
 
-      // Default pengaturan yang disimpan ke localStorage
+      // Variasi kalimat sapaan natural agar tidak kaku
+      const NATURAL_GREETINGS = [
+        'Hai kak {nama}, selamat datang ya di live kita!',
+        'Halo {nama}, makasih sudah mampir!',
+        'Eh ada {nama}, salam kenal ya kak!',
+        'Selamat bergabung {nama}, betah-betah ya di sini!',
+        'Halo kak {nama}, yuk ramaikan live bareng-bareng!'
+      ];
+
+      // Katalog lengkap 9 efek visual lucu TikTok Live
+      const GIFT_EFFECTS = {
+        rose: {
+          key: 'rose',
+          label: 'Mawar',
+          emoji: '🌹',
+          animClass: 'anim-rose',
+          glowClass: 'rose',
+          accentClass: 'accent-rose',
+          durationMs: 2450,
+          keywords: ['rose', 'mawar']
+        },
+        donut: {
+          key: 'donut',
+          label: 'Donat',
+          emoji: '🍩',
+          animClass: 'anim-donut',
+          glowClass: 'donut',
+          accentClass: 'accent-donut',
+          durationMs: 4650,
+          keywords: ['doughnut', 'donut', 'donat']
+        },
+        coffee: {
+          key: 'coffee',
+          label: 'Kopi / Teh',
+          emoji: '☕',
+          animClass: 'anim-coffee',
+          glowClass: '',
+          accentClass: 'accent-coffee',
+          durationMs: 2650,
+          keywords: ['coffee', 'kopi', 'tea', 'teh', 'latte', 'espresso', 'matcha', 'cappuccino']
+        },
+        heart: {
+          key: 'heart',
+          label: 'Hati Jari',
+          emoji: '🫶',
+          animClass: 'anim-heart',
+          glowClass: 'warm',
+          accentClass: 'accent-heart',
+          durationMs: 3250,
+          particles: 'hearts',
+          keywords: ['finger heart', 'heart', 'hati', 'love', 'cinta', 'saranghae']
+        },
+        cap: {
+          key: 'cap',
+          label: 'Topi / Kacamata',
+          emoji: '🧢',
+          animClass: 'anim-cap',
+          glowClass: '',
+          accentClass: 'accent-cap',
+          durationMs: 3250,
+          accessory: '🕶️',
+          keywords: ['cap', 'topi', 'hat', 'sunglasses', 'kacamata', 'glasses', 'shades', 'beanie']
+        },
+        crown: {
+          key: 'crown',
+          label: 'Mahkota / Sultan',
+          emoji: '👑',
+          animClass: 'anim-crown',
+          glowClass: 'gold',
+          accentClass: 'accent-crown',
+          durationMs: 4050,
+          particles: 'confetti',
+          keywords: ['crown', 'mahkota', 'lion', 'singa', 'whale', 'paus', 'dragon', 'universe', 'king', 'queen', 'castle']
+        },
+        rocket: {
+          key: 'rocket',
+          label: 'Roket / Pesawat',
+          emoji: '🚀',
+          animClass: 'anim-rocket',
+          glowClass: '',
+          accentClass: 'accent-rocket',
+          durationMs: 2850,
+          keywords: ['rocket', 'roket', 'plane', 'pesawat', 'jet', 'spaceship', 'missile']
+        },
+        icecream: {
+          key: 'icecream',
+          label: 'Es Krim / Panda',
+          emoji: '🍦',
+          animClass: 'anim-icecream',
+          glowClass: '',
+          accentClass: 'accent-icecream',
+          durationMs: 3250,
+          keywords: ['ice cream', 'es krim', 'panda', 'perfume', 'parfum', 'cone', 'cake']
+        },
+        kiss: {
+          key: 'kiss',
+          label: 'Ciuman / Pelukan',
+          emoji: '💋',
+          animClass: 'anim-kiss',
+          glowClass: 'warm',
+          accentClass: 'accent-kiss',
+          durationMs: 3450,
+          particles: 'warm-hearts',
+          keywords: ['kiss', 'ciuman', 'muach', 'hug', 'peluk', 'pelukan', 'lips', 'bibir']
+        }
+      };
+
+      const ALL_ANIM_CLASSES = Object.values(GIFT_EFFECTS).map((g) => g.animClass);
+      const ALL_ACCENT_CLASSES = Object.values(GIFT_EFFECTS).map((g) => g.accentClass);
+
       const defaultSettings = {
         soundEnabled: true,
         cameraEnabled: false,
         mirrorEnabled: true,
         facingMode: 'user',
         cameraZoom: 100,
+        bgRemoveEnabled: false,
+        bgPreset: 'neon',
+        bgSensitivity: 0.75,
+        bgFeather: 3,
         username: '',
-        greetingTemplate: 'Halo {nama}, selamat bergabung di live!',
+        randomGreeting: true,
+        greetingTemplate: 'Hai kak {nama}, selamat datang ya di live kita!',
+        voiceURI: '',
         cooldownSec: 3,
         sfxVolume: 85,
         cleanMode: false
@@ -1215,16 +1533,19 @@
 
       let settings = loadSettings();
 
-      // Elemen DOM
       const el = {
-        effectWrapper: document.getElementById('effectWrapper'),
+        bgCanvas: document.getElementById('bgCanvas'),
+        videoAnimLayer: document.getElementById('videoAnimLayer'),
         cameraVideo: document.getElementById('cameraVideo'),
+        personCanvas: document.getElementById('personCanvas'),
         cameraPlaceholder: document.getElementById('cameraPlaceholder'),
         placeholderSub: document.getElementById('placeholderSub'),
+        fxOverlay: document.getElementById('fxOverlay'),
         giftGlow: document.getElementById('giftGlow'),
         giftPopup: document.getElementById('giftPopup'),
-        giftPopupLabel: document.getElementById('giftPopupLabel'),
-        giftPopupText: document.getElementById('giftPopupText'),
+        giftPopupIcon: document.getElementById('giftPopupIcon'),
+        giftPopupName: document.getElementById('giftPopupName'),
+        giftPopupSender: document.getElementById('giftPopupSender'),
         memberToast: document.getElementById('memberToast'),
         topStatusDot: document.getElementById('topStatusDot'),
         topStatusText: document.getElementById('topStatusText'),
@@ -1247,8 +1568,7 @@
         statusBannerText: document.getElementById('statusBannerText'),
         queueBadge: document.getElementById('queueBadge'),
         testGreetingBtn: document.getElementById('testGreetingBtn'),
-        testRoseBtn: document.getElementById('testRoseBtn'),
-        testDonutBtn: document.getElementById('testDonutBtn'),
+        giftTestButtons: Array.from(document.querySelectorAll('[data-test-gift]')),
         camStartStopBtn: document.getElementById('camStartStopBtn'),
         flipCamBtn: document.getElementById('flipCamBtn'),
         mirrorBtn: document.getElementById('mirrorBtn'),
@@ -1256,6 +1576,21 @@
         cameraZoomSlider: document.getElementById('cameraZoomSlider'),
         cameraZoomVal: document.getElementById('cameraZoomVal'),
         resetZoomBtn: document.getElementById('resetZoomBtn'),
+        bgModelStatus: document.getElementById('bgModelStatus'),
+        toggleBgRemoveBtn: document.getElementById('toggleBgRemoveBtn'),
+        bgRemoveStateBadge: document.getElementById('bgRemoveStateBadge'),
+        bgPresetButtons: Array.from(document.querySelectorAll('.preset-btn')),
+        bgImageInput: document.getElementById('bgImageInput'),
+        bgImageStatus: document.getElementById('bgImageStatus'),
+        clearBgImageBtn: document.getElementById('clearBgImageBtn'),
+        bgSensitivitySlider: document.getElementById('bgSensitivitySlider'),
+        bgSensitivityVal: document.getElementById('bgSensitivityVal'),
+        resetBgSensitivityBtn: document.getElementById('resetBgSensitivityBtn'),
+        bgFeatherSlider: document.getElementById('bgFeatherSlider'),
+        bgFeatherVal: document.getElementById('bgFeatherVal'),
+        resetBgFeatherBtn: document.getElementById('resetBgFeatherBtn'),
+        voiceSelect: document.getElementById('voiceSelect'),
+        randomGreetingToggle: document.getElementById('randomGreetingToggle'),
         greetingTemplate: document.getElementById('greetingTemplate'),
         cooldownInput: document.getElementById('cooldownInput'),
         roseAudioInput: document.getElementById('roseAudioInput'),
@@ -1282,8 +1617,26 @@
       let isSpeaking = false;
       let cooldownTimer = null;
       let lastSpokenAt = 0;
+      let lastGreetingIdx = -1;
 
-      // Inisialisasi Socket.IO
+      // 2-Layer Canvas + Offscreen MediaPipe Segmentation
+      const bgCtx = el.bgCanvas.getContext('2d');
+      const personCtx = el.personCanvas.getContext('2d');
+      const rawMaskCanvas = document.createElement('canvas');
+      const rawMaskCtx = rawMaskCanvas.getContext('2d', { willReadFrequently: true });
+      const blurMaskCanvas = document.createElement('canvas');
+      const blurMaskCtx = blurMaskCanvas.getContext('2d');
+      const cutoutCanvas = document.createElement('canvas');
+      const cutoutCtx = cutoutCanvas.getContext('2d');
+
+      let selfieSegmentation = null;
+      let segInitializing = false;
+      let segReady = false;
+      let segLoopId = null;
+      let isProcessingSeg = false;
+      let bgCustomImage = null;
+      let bgCustomImageUrl = null;
+
       const socket = io();
 
       // =========================
@@ -1303,9 +1656,7 @@
       function saveSettings() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-        } catch (_) {
-          // Abaikan jika localStorage penuh / diblokir
-        }
+        } catch (_) {}
       }
 
       // =========================
@@ -1329,7 +1680,6 @@
 
         item.appendChild(timeSpan);
         item.appendChild(textSpan);
-
         el.logList.prepend(item);
 
         while (el.logList.children.length > MAX_LOGS) {
@@ -1352,61 +1702,68 @@
         } catch (_) {}
 
         try {
-          if ('speechSynthesis' in window) {
-            window.speechSynthesis.resume();
-          }
+          if ('speechSynthesis' in window) window.speechSynthesis.resume();
         } catch (_) {}
       }
 
-      // Efek suara bawaan ringan (Web Audio) jika user belum memilih file MP3/WAV
-      function playDefaultGiftSynth(kind) {
+      function playDefaultGiftSynth(effectKey) {
         if (!settings.soundEnabled) return;
         try {
           unlockBrowserAudio();
           if (!audioCtx) return;
-
           const vol = Math.max(0, Math.min(1, settings.sfxVolume / 100));
           if (vol <= 0) return;
 
           const now = audioCtx.currentTime;
           const gain = audioCtx.createGain();
           gain.connect(audioCtx.destination);
+          const osc = audioCtx.createOscillator();
 
-          if (kind === 'rose') {
-            // Efek "whoosh" naik + chime ceria untuk Mawar lempar
-            const osc = audioCtx.createOscillator();
+          if (effectKey === 'rose' || effectKey === 'rocket') {
             osc.type = 'triangle';
-            osc.frequency.setValueAtTime(260, now);
-            osc.frequency.exponentialRampToValueAtTime(980, now + 0.35);
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(1040, now + 0.36);
             osc.frequency.exponentialRampToValueAtTime(520, now + 0.72);
             gain.gain.setValueAtTime(0.001, now);
             gain.gain.linearRampToValueAtTime(0.28 * vol, now + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
-            osc.connect(gain);
-            osc.start(now);
-            osc.stop(now + 0.8);
-          } else {
-            // Efek "boing" lucu membal untuk Donat gendut
-            const osc = audioCtx.createOscillator();
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          } else if (effectKey === 'donut' || effectKey === 'icecream') {
             osc.type = 'sine';
-            osc.frequency.setValueAtTime(190, now);
-            osc.frequency.exponentialRampToValueAtTime(110, now + 0.18);
-            osc.frequency.exponentialRampToValueAtTime(280, now + 0.34);
-            osc.frequency.exponentialRampToValueAtTime(135, now + 0.65);
+            osc.frequency.setValueAtTime(195, now);
+            osc.frequency.exponentialRampToValueAtTime(105, now + 0.2);
+            osc.frequency.exponentialRampToValueAtTime(290, now + 0.38);
+            osc.frequency.exponentialRampToValueAtTime(130, now + 0.65);
             gain.gain.setValueAtTime(0.001, now);
             gain.gain.linearRampToValueAtTime(0.32 * vol, now + 0.04);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-            osc.connect(gain);
-            osc.start(now);
-            osc.stop(now + 0.72);
+          } else if (effectKey === 'coffee') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.setValueAtTime(540, now + 0.07);
+            osc.frequency.setValueAtTime(420, now + 0.14);
+            osc.frequency.setValueAtTime(600, now + 0.21);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18 * vol, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523, now);
+            osc.frequency.exponentialRampToValueAtTime(784, now + 0.22);
+            osc.frequency.exponentialRampToValueAtTime(1046, now + 0.46);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.24 * vol, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
           }
+
+          osc.connect(gain);
+          osc.start(now);
+          osc.stop(now + 0.78);
         } catch (_) {}
       }
 
-      function playGiftAudio(kind) {
+      function playGiftAudio(effectKey) {
         if (!settings.soundEnabled) return;
-
-        const targetUrl = kind === 'rose' ? roseAudioUrl : donutAudioUrl;
+        const targetUrl = effectKey === 'rose' ? roseAudioUrl : effectKey === 'donut' ? donutAudioUrl : null;
         const vol = Math.max(0, Math.min(1, settings.sfxVolume / 100));
 
         if (currentGiftAudio) {
@@ -1418,7 +1775,7 @@
         }
 
         if (!targetUrl) {
-          playDefaultGiftSynth(kind);
+          playDefaultGiftSynth(effectKey);
           return;
         }
 
@@ -1427,28 +1784,99 @@
           audio.volume = vol;
           currentGiftAudio = audio;
           audio.play().catch((err) => {
-            addLog(`Gagal memutar audio custom: ${err?.message || 'izin audio ditolak'}`, 'error');
+            addLog(`Gagal memutar audio custom: ${err?.message || 'izin ditolak'}`, 'error');
           });
         } catch (_) {
-          playDefaultGiftSynth(kind);
+          playDefaultGiftSynth(effectKey);
         }
       }
 
       // =========================
-      // TTS ANTREAN (id-ID)
+      // TTS NATURAL (id-ID + PRIORITAS SUARA + VARIASI)
       // =========================
-      function updateQueueBadge() {
-        el.queueBadge.textContent = `Antrean: ${speechQueue.length}`;
+      function scoreIndonesianVoice(voice) {
+        if (!voice) return -1;
+        const lang = String(voice.lang || '').toLowerCase();
+        const name = String(voice.name || '').toLowerCase();
+        let score = 0;
+
+        if (lang === 'id-id') score += 50;
+        else if (lang.startsWith('id')) score += 30;
+        else return -1;
+
+        if (name.includes('natural')) score += 60;
+        if (name.includes('neural')) score += 55;
+        if (name.includes('online')) score += 45;
+        if (name.includes('google bahasa indonesia')) score += 50;
+        if (name.includes('gadis')) score += 44;
+        if (name.includes('ardi')) score += 42;
+        if (name.includes('damayanti')) score += 40;
+        if (name.includes('enhanced') || name.includes('premium')) score += 35;
+        if (name.includes('google')) score += 20;
+        return score;
       }
 
-      function getIndonesianVoice() {
-        if (!('speechSynthesis' in window)) return null;
-        const voices = window.speechSynthesis.getVoices() || [];
-        return (
-          voices.find((v) => v.lang && v.lang.toLowerCase() === 'id-id') ||
-          voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('id')) ||
-          null
-        );
+      function getSortedIndonesianVoices() {
+        if (!('speechSynthesis' in window)) return [];
+        const all = window.speechSynthesis.getVoices() || [];
+        return all
+          .map((voice) => ({ voice, score: scoreIndonesianVoice(voice) }))
+          .filter((item) => item.score >= 0)
+          .sort((a, b) => b.score - a.score)
+          .map((item) => item.voice);
+      }
+
+      function populateVoiceSelect() {
+        const voices = getSortedIndonesianVoices();
+        const prev = settings.voiceURI || '';
+        el.voiceSelect.textContent = '';
+
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        autoOpt.textContent = voices.length > 0
+          ? `Otomatis Natural (${voices[0].name})`
+          : 'Otomatis (Default Browser id-ID)';
+        el.voiceSelect.appendChild(autoOpt);
+
+        voices.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          el.voiceSelect.appendChild(opt);
+        });
+
+        if (prev && voices.some((v) => v.voiceURI === prev)) {
+          el.voiceSelect.value = prev;
+        } else {
+          el.voiceSelect.value = '';
+        }
+      }
+
+      function pickActiveVoice() {
+        const voices = getSortedIndonesianVoices();
+        if (settings.voiceURI) {
+          const chosen = voices.find((v) => v.voiceURI === settings.voiceURI);
+          if (chosen) return chosen;
+        }
+        return voices[0] || null;
+      }
+
+      function buildGreetingText(name) {
+        const safeName = String(name || 'kak').trim().slice(0, 40) || 'kak';
+        if (settings.randomGreeting) {
+          let idx = Math.floor(Math.random() * NATURAL_GREETINGS.length);
+          if (NATURAL_GREETINGS.length > 1 && idx === lastGreetingIdx) {
+            idx = (idx + 1) % NATURAL_GREETINGS.length;
+          }
+          lastGreetingIdx = idx;
+          return NATURAL_GREETINGS[idx].replace(/\{nama\}/gi, safeName);
+        }
+        const tpl = (settings.greetingTemplate || NATURAL_GREETINGS[0]).trim();
+        return tpl.replace(/\{nama\}/gi, safeName);
+      }
+
+      function updateQueueBadge() {
+        el.queueBadge.textContent = `Antrean: ${speechQueue.length}`;
       }
 
       function enqueueGreeting(name) {
@@ -1457,11 +1885,8 @@
           addLog('Browser ini tidak mendukung Web Speech TTS.', 'error');
           return;
         }
-
         const safeName = String(name || 'teman').trim().slice(0, 40) || 'teman';
-        if (speechQueue.length >= MAX_QUEUE) {
-          speechQueue.shift(); // Buang yang terlama agar tetap responsif
-        }
+        if (speechQueue.length >= MAX_QUEUE) speechQueue.shift();
         speechQueue.push(safeName);
         updateQueueBadge();
         processSpeechQueue();
@@ -1484,20 +1909,18 @@
 
         const nextName = speechQueue.shift();
         updateQueueBadge();
-
-        const template = (settings.greetingTemplate || 'Halo {nama}, selamat bergabung di live!').trim();
-        const text = template.replace(/\{nama\}/gi, nextName);
+        const text = buildGreetingText(nextName);
 
         try {
           isSpeaking = true;
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'id-ID';
-          utter.rate = 1.02;
-          utter.pitch = 1.0;
+          utter.rate = 0.95; // Lebih santai & natural (0.92 - 0.98)
+          utter.pitch = 1.05; // Ramah & tidak datar
           utter.volume = Math.max(0.1, Math.min(1, settings.sfxVolume / 100));
 
-          const idVoice = getIndonesianVoice();
-          if (idVoice) utter.voice = idVoice;
+          const chosenVoice = pickActiveVoice();
+          if (chosenVoice) utter.voice = chosenVoice;
 
           const finish = () => {
             isSpeaking = false;
@@ -1513,7 +1936,6 @@
 
           utter.onend = finish;
           utter.onerror = () => finish();
-
           window.speechSynthesis.speak(utter);
         } catch (_) {
           isSpeaking = false;
@@ -1534,9 +1956,8 @@
       }
 
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.onvoiceschanged = () => {
-          getIndonesianVoice();
-        };
+        populateVoiceSelect();
+        window.speechSynthesis.onvoiceschanged = () => populateVoiceSelect();
       }
 
       // =========================
@@ -1563,6 +1984,9 @@
           settings.cameraEnabled = true;
           saveSettings();
           syncCameraUI();
+          if (settings.bgRemoveEnabled) {
+            ensureSegmentationAndStart();
+          }
           addLog(`Kamera aktif (${settings.facingMode === 'user' ? 'Depan' : 'Belakang'}).`, 'status');
         } catch (err) {
           settings.cameraEnabled = false;
@@ -1573,6 +1997,7 @@
       }
 
       function stopCameraTracksOnly() {
+        stopSegLoop();
         if (mediaStream) {
           mediaStream.getTracks().forEach((t) => t.stop());
           mediaStream = null;
@@ -1591,13 +2016,13 @@
 
       function syncCameraUI() {
         const isActive = Boolean(mediaStream);
+        const showSeg = Boolean(settings.bgRemoveEnabled && isActive);
 
         el.toggleCameraBtn.classList.toggle('active-camera', isActive);
         el.cameraStateBadge.textContent = isActive ? 'ON' : 'OFF';
         el.camStartStopBtn.textContent = isActive ? 'Stop Kamera' : 'Mulai Kamera';
         el.camStartStopBtn.classList.toggle('btn-danger', isActive);
         el.camStartStopBtn.classList.toggle('btn-primary', !isActive);
-
         el.cameraFacingLabel.textContent = settings.facingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang';
 
         const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100));
@@ -1607,8 +2032,367 @@
         el.cameraZoomSlider.value = String(zoom);
         el.cameraZoomVal.textContent = `${zoom}%`;
 
+        el.cameraVideo.classList.toggle('seg-hidden', showSeg);
+        el.bgCanvas.classList.toggle('active', showSeg);
+        el.personCanvas.classList.toggle('active', showSeg);
+
         el.mirrorBtn.textContent = `Mirror: ${settings.mirrorEnabled ? 'ON' : 'OFF'}`;
         el.mirrorBtn.classList.toggle('btn-active', settings.mirrorEnabled);
+      }
+
+      // =========================
+      // BACKGROUND CUSTOM 2 LAYER (#bgCanvas DIAM + #personCanvas FEATHER HALUS)
+      // =========================
+      function drawCoverImage(ctx, img, w, h) {
+        const iw = img.naturalWidth || img.width || 1;
+        const ih = img.naturalHeight || img.height || 1;
+        const imgRatio = iw / ih;
+        const canvasRatio = w / h;
+        let dw, dh, dx, dy;
+        if (imgRatio > canvasRatio) {
+          dh = h;
+          dw = h * imgRatio;
+          dx = (w - dw) / 2;
+          dy = 0;
+        } else {
+          dw = w;
+          dh = w / imgRatio;
+          dx = 0;
+          dy = (h - dh) / 2;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+
+      function renderStaticBackgroundLayer() {
+        const w = el.bgCanvas.width;
+        const h = el.bgCanvas.height;
+        bgCtx.save();
+        bgCtx.clearRect(0, 0, w, h);
+
+        if (settings.bgPreset === 'custom' && bgCustomImage && bgCustomImage.complete) {
+          drawCoverImage(bgCtx, bgCustomImage, w, h);
+          bgCtx.restore();
+          return;
+        }
+
+        if (settings.bgPreset === 'greenscreen') {
+          bgCtx.fillStyle = '#00b140';
+          bgCtx.fillRect(0, 0, w, h);
+          bgCtx.restore();
+          return;
+        }
+
+        if (settings.bgPreset === 'gaming') {
+          const g = bgCtx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, '#0b1120');
+          g.addColorStop(0.5, '#1e1028');
+          g.addColorStop(1, '#0c1a3a');
+          bgCtx.fillStyle = g;
+          bgCtx.fillRect(0, 0, w, h);
+
+          const redGlow = bgCtx.createRadialGradient(w * 0.14, h * 0.28, 20, w * 0.14, h * 0.28, w * 0.72);
+          redGlow.addColorStop(0, 'rgba(239, 68, 68, 0.5)');
+          redGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          bgCtx.fillStyle = redGlow;
+          bgCtx.fillRect(0, 0, w, h);
+
+          const blueGlow = bgCtx.createRadialGradient(w * 0.88, h * 0.68, 20, w * 0.88, h * 0.68, w * 0.78);
+          blueGlow.addColorStop(0, 'rgba(59, 130, 246, 0.52)');
+          blueGlow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          bgCtx.fillStyle = blueGlow;
+          bgCtx.fillRect(0, 0, w, h);
+
+          bgCtx.lineWidth = 6;
+          bgCtx.strokeStyle = 'rgba(248, 113, 113, 0.68)';
+          bgCtx.shadowColor = '#ef4444';
+          bgCtx.shadowBlur = 24;
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, h * 0.22);
+          bgCtx.lineTo(w * 0.52, h * 0.05);
+          bgCtx.stroke();
+
+          bgCtx.strokeStyle = 'rgba(96, 165, 250, 0.72)';
+          bgCtx.shadowColor = '#3b82f6';
+          bgCtx.beginPath();
+          bgCtx.moveTo(w, h * 0.74);
+          bgCtx.lineTo(w * 0.45, h * 0.94);
+          bgCtx.stroke();
+          bgCtx.restore();
+          return;
+        }
+
+        if (settings.bgPreset === 'stage') {
+          const g = bgCtx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#090d1a');
+          g.addColorStop(0.68, '#111827');
+          g.addColorStop(1, '#020617');
+          bgCtx.fillStyle = g;
+          bgCtx.fillRect(0, 0, w, h);
+
+          const beamLeft = bgCtx.createLinearGradient(w * 0.15, 0, w * 0.5, h * 0.8);
+          beamLeft.addColorStop(0, 'rgba(251, 191, 36, 0.45)');
+          beamLeft.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          bgCtx.fillStyle = beamLeft;
+          bgCtx.beginPath();
+          bgCtx.moveTo(w * 0.08, 0);
+          bgCtx.lineTo(w * 0.26, 0);
+          bgCtx.lineTo(w * 0.78, h * 0.85);
+          bgCtx.lineTo(w * 0.08, h * 0.85);
+          bgCtx.closePath();
+          bgCtx.fill();
+
+          const beamRight = bgCtx.createLinearGradient(w * 0.85, 0, w * 0.5, h * 0.8);
+          beamRight.addColorStop(0, 'rgba(34, 211, 238, 0.4)');
+          beamRight.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          bgCtx.fillStyle = beamRight;
+          bgCtx.beginPath();
+          bgCtx.moveTo(w * 0.74, 0);
+          bgCtx.lineTo(w * 0.92, 0);
+          bgCtx.lineTo(w * 0.92, h * 0.85);
+          bgCtx.lineTo(w * 0.22, h * 0.85);
+          bgCtx.closePath();
+          bgCtx.fill();
+
+          const floor = bgCtx.createRadialGradient(w * 0.5, h * 0.88, 20, w * 0.5, h * 0.88, w * 0.65);
+          floor.addColorStop(0, 'rgba(251, 191, 36, 0.28)');
+          floor.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          bgCtx.fillStyle = floor;
+          bgCtx.fillRect(0, h * 0.65, w, h * 0.35);
+          bgCtx.restore();
+          return;
+        }
+
+        // Studio Neon (gradien gelap ungu/biru)
+        const g = bgCtx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#0f0524');
+        g.addColorStop(0.5, '#1e1042');
+        g.addColorStop(1, '#08203e');
+        bgCtx.fillStyle = g;
+        bgCtx.fillRect(0, 0, w, h);
+
+        const violetGlow = bgCtx.createRadialGradient(w * 0.25, h * 0.22, 10, w * 0.25, h * 0.22, w * 0.68);
+        violetGlow.addColorStop(0, 'rgba(168, 85, 247, 0.55)');
+        violetGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        bgCtx.fillStyle = violetGlow;
+        bgCtx.fillRect(0, 0, w, h);
+
+        const cyanGlow = bgCtx.createRadialGradient(w * 0.78, h * 0.72, 10, w * 0.78, h * 0.72, w * 0.72);
+        cyanGlow.addColorStop(0, 'rgba(34, 211, 238, 0.45)');
+        cyanGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        bgCtx.fillStyle = cyanGlow;
+        bgCtx.fillRect(0, 0, w, h);
+
+        bgCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        bgCtx.lineWidth = 2;
+        for (let y = Math.round(h * 0.62); y < h; y += 52) {
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, y);
+          bgCtx.lineTo(w, y);
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      function syncBgUI() {
+        el.toggleBgRemoveBtn.classList.toggle('active-bg', Boolean(settings.bgRemoveEnabled));
+        el.bgRemoveStateBadge.textContent = settings.bgRemoveEnabled ? 'ON' : 'OFF';
+
+        const sens = Math.max(0.5, Math.min(0.95, Number(settings.bgSensitivity) || 0.75));
+        settings.bgSensitivity = sens;
+        el.bgSensitivitySlider.value = sens.toFixed(2);
+        el.bgSensitivityVal.textContent = sens.toFixed(2);
+
+        const feather = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 3)));
+        settings.bgFeather = feather;
+        el.bgFeatherSlider.value = String(feather);
+        el.bgFeatherVal.textContent = `${feather}px`;
+
+        el.bgPresetButtons.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.preset === settings.bgPreset);
+        });
+
+        // Gambar ulang layer background statis (#bgCanvas)
+        renderStaticBackgroundLayer();
+        syncCameraUI();
+      }
+
+      function onSegmentationResults(results) {
+        if (!settings.bgRemoveEnabled || !mediaStream) return;
+        const img = results?.image;
+        const mask = results?.segmentationMask;
+        if (!img || !mask) return;
+
+        const cw = el.personCanvas.width;
+        const ch = el.personCanvas.height;
+        const iw = img.videoWidth || img.width || cw;
+        const ih = img.videoHeight || img.height || ch;
+
+        // 1. Threshold bersih di offscreen kecil agar tembok/kursi belakang tidak bocor
+        const mw = 256;
+        const mh = Math.max(144, Math.round(mw * (ih / iw)));
+        if (rawMaskCanvas.width !== mw || rawMaskCanvas.height !== mh) {
+          rawMaskCanvas.width = mw;
+          rawMaskCanvas.height = mh;
+          blurMaskCanvas.width = mw;
+          blurMaskCanvas.height = mh;
+        }
+
+        rawMaskCtx.clearRect(0, 0, mw, mh);
+        rawMaskCtx.drawImage(mask, 0, 0, mw, mh);
+
+        // Sensitivitas 0.50 (ketat, buang bocor agresif) .. 0.95 (longgar)
+        const sens = Math.max(0.5, Math.min(0.95, Number(settings.bgSensitivity) || 0.75));
+        // Semakin tinggi sens, semakin rendah threshold (0.75 => threshold ~0.58)
+        const threshold = Math.max(0.22, Math.min(0.82, 1.0 - sens * 0.58));
+        const softSpan = 0.14;
+        const low = Math.max(0, threshold - softSpan * 0.5);
+        const high = Math.min(1, threshold + softSpan * 0.5);
+
+        const imgData = rawMaskCtx.getImageData(0, 0, mw, mh);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const conf = d[i] / 255;
+          let alpha = 0;
+          if (conf >= high) alpha = 255;
+          else if (conf > low) alpha = Math.round(((conf - low) / (high - low)) * 255);
+          // Simpan alpha bersih tanpa warna RGB putih di tepi
+          d[i] = 255;
+          d[i + 1] = 255;
+          d[i + 2] = 255;
+          d[i + 3] = alpha;
+        }
+        rawMaskCtx.putImageData(imgData, 0, 0);
+
+        // 2. Feathering/blur halus (default blur(3px)) untuk hapus gerigi rambut/bahu
+        const featherPx = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 3)));
+        blurMaskCtx.save();
+        blurMaskCtx.clearRect(0, 0, mw, mh);
+        blurMaskCtx.filter = featherPx > 0 ? `blur(${featherPx}px)` : 'none';
+        blurMaskCtx.drawImage(rawMaskCanvas, 0, 0, mw, mh);
+        blurMaskCtx.filter = 'none';
+        blurMaskCtx.restore();
+
+        // 3. Potong sosok badan murni menggunakan composite 'source-in' (ZERO white halo!)
+        if (cutoutCanvas.width !== iw || cutoutCanvas.height !== ih) {
+          cutoutCanvas.width = iw;
+          cutoutCanvas.height = ih;
+        }
+        cutoutCtx.save();
+        cutoutCtx.clearRect(0, 0, iw, ih);
+        cutoutCtx.globalCompositeOperation = 'source-over';
+        cutoutCtx.drawImage(blurMaskCanvas, 0, 0, iw, ih);
+        cutoutCtx.globalCompositeOperation = 'source-in';
+        cutoutCtx.drawImage(img, 0, 0, iw, ih);
+        cutoutCtx.restore();
+
+        // 4. Gambar HANYA sosok badan ke #personCanvas (background di #bgCanvas tetap diam!)
+        personCtx.save();
+        personCtx.clearRect(0, 0, cw, ch);
+
+        const imgRatio = iw / ih;
+        const canvasRatio = cw / ch;
+        let baseW, baseH;
+        if (imgRatio > canvasRatio) {
+          baseW = cw;
+          baseH = cw / imgRatio;
+        } else {
+          baseH = ch;
+          baseW = ch * imgRatio;
+        }
+
+        const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
+        const flipX = settings.mirrorEnabled ? -1 : 1;
+
+        personCtx.translate(cw / 2, ch / 2);
+        personCtx.scale(flipX * zoom, zoom);
+        personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+        personCtx.restore();
+      }
+
+      async function initSelfieSegmentation() {
+        if (segReady) return true;
+        if (segInitializing) return false;
+        if (typeof window.SelfieSegmentation !== 'function') {
+          el.bgModelStatus.textContent = 'CDN gagal dimuat';
+          addLog('Library MediaPipe belum termuat. Cek koneksi internet.', 'error');
+          return false;
+        }
+
+        segInitializing = true;
+        el.bgModelStatus.textContent = 'Memuat AI...';
+        try {
+          selfieSegmentation = new window.SelfieSegmentation({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+          });
+          selfieSegmentation.setOptions({
+            modelSelection: 1,
+            selfieMode: false
+          });
+          selfieSegmentation.onResults(onSegmentationResults);
+          segReady = true;
+          el.bgModelStatus.textContent = 'AI Aktif';
+          addLog('AI Pemisahan Background (2 Layer) aktif.', 'status');
+          return true;
+        } catch (err) {
+          el.bgModelStatus.textContent = 'Gagal';
+          addLog(`Gagal memuat MediaPipe: ${err?.message || 'error'}`, 'error');
+          return false;
+        } finally {
+          segInitializing = false;
+        }
+      }
+
+      function stopSegLoop() {
+        if (segLoopId != null) {
+          cancelAnimationFrame(segLoopId);
+          segLoopId = null;
+        }
+        isProcessingSeg = false;
+        personCtx.clearRect(0, 0, el.personCanvas.width, el.personCanvas.height);
+      }
+
+      function startSegLoop() {
+        if (segLoopId != null) return;
+        const tick = async () => {
+          if (!settings.bgRemoveEnabled || !mediaStream || !segReady) {
+            segLoopId = null;
+            return;
+          }
+          if (!isProcessingSeg && el.cameraVideo.readyState >= 2 && el.cameraVideo.videoWidth > 0) {
+            isProcessingSeg = true;
+            try {
+              await selfieSegmentation.send({ image: el.cameraVideo });
+            } catch (_) {} finally {
+              isProcessingSeg = false;
+            }
+          }
+          segLoopId = requestAnimationFrame(tick);
+        };
+        segLoopId = requestAnimationFrame(tick);
+      }
+
+      async function ensureSegmentationAndStart() {
+        if (!settings.bgRemoveEnabled) {
+          stopSegLoop();
+          el.bgModelStatus.textContent = 'Nonaktif';
+          syncCameraUI();
+          return;
+        }
+        const ok = await initSelfieSegmentation();
+        if (!ok) {
+          settings.bgRemoveEnabled = false;
+          saveSettings();
+          syncBgUI();
+          return;
+        }
+        renderStaticBackgroundLayer();
+        syncCameraUI();
+        if (mediaStream) {
+          el.bgModelStatus.textContent = 'AI Aktif';
+          startSegLoop();
+        } else {
+          el.bgModelStatus.textContent = 'Menunggu Kamera';
+        }
       }
 
       function syncSoundUI() {
@@ -1623,45 +2407,107 @@
       }
 
       // =========================
-      // ANIMASI VISUAL GIFT
+      // PARTIKEL & EFEK OVERLAY
       // =========================
+      function spawnParticles(type) {
+        el.fxOverlay.textContent = '';
+
+        if (type === 'hearts' || type === 'warm-hearts') {
+          const glyphs = type === 'warm-hearts' ? ['💋', '💖', '💕', '🧡', '❤️'] : ['❤️', '💖', '💕', '💗', '🫶'];
+          for (let i = 0; i < 14; i++) {
+            const node = document.createElement('span');
+            node.className = 'fx-particle';
+            node.textContent = glyphs[i % glyphs.length];
+            node.style.left = `${8 + Math.random() * 82}%`;
+            node.style.fontSize = `${22 + Math.random() * 20}px`;
+            node.style.animationDelay = `${Math.random() * 0.7}s`;
+            node.style.setProperty('--drift-x', `${Math.round(-45 + Math.random() * 90)}px`);
+            node.style.setProperty('--spin', `${Math.round(-30 + Math.random() * 60)}deg`);
+            el.fxOverlay.appendChild(node);
+          }
+        } else if (type === 'confetti') {
+          const colors = ['#facc15', '#fb7185', '#22d3ee', '#c084fc', '#34d399', '#fb923c'];
+          for (let i = 0; i < 32; i++) {
+            const piece = document.createElement('span');
+            piece.className = 'fx-confetti';
+            piece.style.left = `${Math.random() * 98}%`;
+            piece.style.background = colors[i % colors.length];
+            piece.style.animationDelay = `${Math.random() * 0.85}s`;
+            piece.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+            piece.style.setProperty('--drift-x', `${Math.round(-70 + Math.random() * 140)}px`);
+            piece.style.setProperty('--spin', `${Math.round(300 + Math.random() * 480)}deg`);
+            el.fxOverlay.appendChild(piece);
+          }
+        }
+      }
+
+      function spawnAccessory(emoji) {
+        el.fxOverlay.textContent = '';
+        const node = document.createElement('div');
+        node.className = 'fx-accessory';
+        node.textContent = emoji;
+        el.fxOverlay.appendChild(node);
+      }
+
       function showMemberToast(name) {
         el.memberToast.textContent = '';
         const strong = document.createElement('strong');
         strong.textContent = name;
-        const suffix = document.createTextNode(' bergabung ke live');
         el.memberToast.appendChild(strong);
-        el.memberToast.appendChild(suffix);
+        el.memberToast.appendChild(document.createTextNode(' bergabung ke live'));
         el.memberToast.classList.add('visible');
 
         clearTimeout(memberToastTimer);
-        memberToastTimer = setTimeout(() => {
-          el.memberToast.classList.remove('visible');
-        }, 2800);
+        memberToastTimer = setTimeout(() => el.memberToast.classList.remove('visible'), 2800);
       }
 
-      function triggerGiftEffect(kind, senderName, repeatCount = 1) {
-        const isRose = kind === 'rose';
-        const durationMs = isRose ? 2100 : 5100;
+      // Matching nama gift TikTok ke kategori efek lucu
+      function resolveGiftEffect(giftName, explicitEffectKey) {
+        if (explicitEffectKey && GIFT_EFFECTS[explicitEffectKey]) {
+          return GIFT_EFFECTS[explicitEffectKey];
+        }
+        const lower = String(giftName || '').toLowerCase();
+        for (const effect of Object.values(GIFT_EFFECTS)) {
+          if (effect.keywords.some((kw) => lower.includes(kw))) {
+            return effect;
+          }
+        }
+        return null;
+      }
 
-        // Reset class + force reflow supaya gift beruntun tetap animasi mulus dari awal
-        el.effectWrapper.classList.remove('anim-rose', 'anim-donut');
-        el.giftGlow.classList.remove('rose', 'donut');
-        void el.effectWrapper.offsetWidth;
+      // Jalankan animasi HANYA pada layer badan (#personCanvas / #videoAnimLayer), #bgCanvas TETAP DIAM!
+      function triggerGiftEffect(effect, displayGiftName, senderName, repeatCount = 1) {
+        const usePersonCanvas = Boolean(settings.bgRemoveEnabled && mediaStream);
+        const target = usePersonCanvas ? el.personCanvas : el.videoAnimLayer;
+
+        // Bersihkan class animasi lama dari kedua layer
+        el.personCanvas.classList.remove(...ALL_ANIM_CLASSES);
+        el.videoAnimLayer.classList.remove(...ALL_ANIM_CLASSES);
+        el.giftGlow.className = 'gift-glow';
+        el.fxOverlay.textContent = '';
+
+        // Force reflow agar gift berturut-turut selalu mengulang animasi mulus
+        void target.offsetWidth;
         void el.giftGlow.offsetWidth;
 
-        el.effectWrapper.classList.add(isRose ? 'anim-rose' : 'anim-donut');
-        el.giftGlow.classList.add(isRose ? 'rose' : 'donut');
+        target.classList.add(effect.animClass);
+        if (effect.glowClass) {
+          el.giftGlow.classList.add(effect.glowClass);
+        }
+        if (effect.particles) {
+          spawnParticles(effect.particles);
+        }
+        if (effect.accessory) {
+          spawnAccessory(effect.accessory);
+        }
 
-        // Pop-up teks singkat
-        const safeSender = String(senderName || 'Penonton');
-        const countTag = repeatCount > 1 ? ` (x${repeatCount})` : '';
-        el.giftPopup.classList.remove('rose', 'donut', 'visible');
-        el.giftPopup.classList.add(isRose ? 'rose' : 'donut');
-        el.giftPopupLabel.textContent = isRose ? 'GIFT MAWAR' : 'GIFT DONAT';
-        el.giftPopupText.textContent = isRose
-          ? `Terima kasih ${safeSender} atas Mawarnya!${countTag}`
-          : `Terima kasih ${safeSender} atas Donatnya!${countTag}`;
+        // Banner / toast jelas: [Ikon/Emoji Gift] + "Nama Gift" + "dari @Pengirim"
+        const cleanSender = String(senderName || 'Penonton').replace(/^@+/, '');
+        const countSuffix = repeatCount > 1 ? ` x${repeatCount}` : '';
+        el.giftPopup.className = `gift-popup ${effect.accentClass}`;
+        el.giftPopupIcon.textContent = effect.emoji;
+        el.giftPopupName.textContent = `${displayGiftName}${countSuffix}`;
+        el.giftPopupSender.textContent = `dari @${cleanSender}`;
 
         void el.giftPopup.offsetWidth;
         el.giftPopup.classList.add('visible');
@@ -1669,12 +2515,13 @@
         clearTimeout(popupTimer);
         popupTimer = setTimeout(() => {
           el.giftPopup.classList.remove('visible');
-          el.effectWrapper.classList.remove('anim-rose', 'anim-donut');
-          el.giftGlow.classList.remove('rose', 'donut');
-        }, durationMs);
+          el.personCanvas.classList.remove(...ALL_ANIM_CLASSES);
+          el.videoAnimLayer.classList.remove(...ALL_ANIM_CLASSES);
+          el.giftGlow.className = 'gift-glow';
+          el.fxOverlay.textContent = '';
+        }, effect.durationMs);
 
-        // Putar efek suara lokal jika ON
-        playGiftAudio(kind);
+        playGiftAudio(effect.key);
       }
 
       // =========================
@@ -1728,17 +2575,13 @@
       });
 
       socket.on('clients-count', (count) => {
-        const n = Math.max(1, Number(count) || 1);
-        el.clientsBadge.textContent = `${n} HP`;
+        el.clientsBadge.textContent = `${Math.max(1, Number(count) || 1)} HP`;
       });
 
       socket.on('status', (data) => {
         renderStatus(data);
-        if (data?.error) {
-          addLog(`Status Error: ${data.error}`, 'error');
-        } else if (data?.message) {
-          addLog(data.message, 'status');
-        }
+        if (data?.error) addLog(`Status Error: ${data.error}`, 'error');
+        else if (data?.message) addLog(data.message, 'status');
       });
 
       socket.on('member-join', (data) => {
@@ -1749,29 +2592,36 @@
       });
 
       socket.on('gift-received', (data) => {
-        const sender = String(data?.sender || 'Penonton');
+        const sender = String(data?.uniqueId && data.uniqueId !== 'test_user' ? data.uniqueId : (data?.sender || 'Penonton'));
         const giftName = String(data?.giftName || 'Gift');
         const repeatCount = Math.max(1, Number(data?.repeatCount) || 1);
-        const lower = giftName.toLowerCase();
+        const effect = resolveGiftEffect(giftName, data?.effectKey);
 
-        const isRose = lower.includes('rose') || lower.includes('mawar');
-        const isDonut = lower.includes('doughnut') || lower.includes('donut') || lower.includes('donat');
-
-        if (isRose) {
-          addLog(`Gift Mawar dari ${sender} x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`, 'rose');
-          triggerGiftEffect('rose', sender, repeatCount);
-        } else if (isDonut) {
-          addLog(`Gift Donat dari ${sender} x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`, 'donut');
-          triggerGiftEffect('donut', sender, repeatCount);
+        if (effect) {
+          const logType = effect.key === 'rose' || effect.key === 'heart' || effect.key === 'kiss'
+            ? 'rose'
+            : effect.key === 'donut' || effect.key === 'crown'
+            ? 'donut'
+            : 'status';
+          addLog(`${effect.emoji} ${giftName} dari @${sender.replace(/^@+/, '')} x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`, logType);
+          triggerGiftEffect(effect, giftName, sender, repeatCount);
         } else {
-          addLog(`Gift ${giftName} dari ${sender} x${repeatCount}`, '');
+          // Gift lain tetap tampil notifikasi banner netral
+          addLog(`Gift ${giftName} dari @${sender.replace(/^@+/, '')} x${repeatCount}`, '');
+          el.giftPopup.className = 'gift-popup';
+          el.giftPopupIcon.textContent = '🎁';
+          el.giftPopupName.textContent = repeatCount > 1 ? `${giftName} x${repeatCount}` : giftName;
+          el.giftPopupSender.textContent = `dari @${sender.replace(/^@+/, '')}`;
+          void el.giftPopup.offsetWidth;
+          el.giftPopup.classList.add('visible');
+          clearTimeout(popupTimer);
+          popupTimer = setTimeout(() => el.giftPopup.classList.remove('visible'), 2500);
         }
       });
 
       // =========================
       // EVENT LISTENERS UI
       // =========================
-      // Mode Bersih
       el.cleanModeBtn.addEventListener('click', () => {
         document.body.classList.add('clean-mode');
         settings.cleanMode = true;
@@ -1796,7 +2646,6 @@
         el.openDrawerFab.classList.remove('visible');
       });
 
-      // Toggle Peran Perangkat
       el.toggleSoundBtn.addEventListener('click', () => {
         unlockBrowserAudio();
         settings.soundEnabled = !settings.soundEnabled;
@@ -1806,29 +2655,20 @@
       });
 
       el.toggleCameraBtn.addEventListener('click', () => {
-        if (mediaStream) {
-          stopCamera();
-        } else {
-          startCamera();
-        }
+        if (mediaStream) stopCamera();
+        else startCamera();
       });
 
-      // Kontrol Kamera
       el.camStartStopBtn.addEventListener('click', () => {
-        if (mediaStream) {
-          stopCamera();
-        } else {
-          startCamera();
-        }
+        if (mediaStream) stopCamera();
+        else startCamera();
       });
 
       el.flipCamBtn.addEventListener('click', () => {
         settings.facingMode = settings.facingMode === 'user' ? 'environment' : 'user';
         saveSettings();
         syncCameraUI();
-        if (mediaStream) {
-          startCamera();
-        }
+        if (mediaStream) startCamera();
       });
 
       el.mirrorBtn.addEventListener('click', () => {
@@ -1851,7 +2691,93 @@
         syncCameraUI();
       });
 
-      // Koneksi TikTok Live (sekalian memancing izin audio browser)
+      // Background Custom
+      el.toggleBgRemoveBtn.addEventListener('click', async () => {
+        settings.bgRemoveEnabled = !settings.bgRemoveEnabled;
+        saveSettings();
+        syncBgUI();
+
+        if (settings.bgRemoveEnabled) {
+          if (!mediaStream) await startCamera();
+          else await ensureSegmentationAndStart();
+        } else {
+          stopSegLoop();
+          el.bgModelStatus.textContent = 'Nonaktif';
+          addLog('Hapus Background dimatikan.', 'status');
+        }
+      });
+
+      el.bgPresetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settings.bgPreset = btn.dataset.preset || 'neon';
+          saveSettings();
+          syncBgUI();
+          addLog(`Background preset: ${btn.textContent.trim()}`, 'status');
+        });
+      });
+
+      el.bgImageInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (bgCustomImageUrl) URL.revokeObjectURL(bgCustomImageUrl);
+        bgCustomImageUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          bgCustomImage = img;
+          settings.bgPreset = 'custom';
+          el.bgImageStatus.textContent = `Aktif: ${file.name}`;
+          syncBgUI();
+          addLog(`Gambar background dimuat: ${file.name}`, 'status');
+        };
+        img.onerror = () => {
+          el.bgImageStatus.textContent = 'Gagal membaca gambar';
+          addLog('Gagal memuat gambar background custom.', 'error');
+        };
+        img.src = bgCustomImageUrl;
+      });
+
+      el.clearBgImageBtn.addEventListener('click', () => {
+        if (bgCustomImageUrl) {
+          URL.revokeObjectURL(bgCustomImageUrl);
+          bgCustomImageUrl = null;
+        }
+        bgCustomImage = null;
+        el.bgImageInput.value = '';
+        el.bgImageStatus.textContent = 'Belum ada gambar custom (memakai preset)';
+        if (settings.bgPreset === 'custom') {
+          settings.bgPreset = 'neon';
+          saveSettings();
+        }
+        syncBgUI();
+      });
+
+      el.bgSensitivitySlider.addEventListener('input', () => {
+        const val = Math.max(0.5, Math.min(0.95, Number(el.bgSensitivitySlider.value) || 0.75));
+        settings.bgSensitivity = val;
+        el.bgSensitivityVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.resetBgSensitivityBtn.addEventListener('click', () => {
+        settings.bgSensitivity = 0.75;
+        saveSettings();
+        syncBgUI();
+      });
+
+      el.bgFeatherSlider.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(10, Number(el.bgFeatherSlider.value)));
+        settings.bgFeather = val;
+        el.bgFeatherVal.textContent = `${val}px`;
+        saveSettings();
+      });
+
+      el.resetBgFeatherBtn.addEventListener('click', () => {
+        settings.bgFeather = 3;
+        saveSettings();
+        syncBgUI();
+      });
+
+      // Koneksi TikTok Live
       el.startLiveBtn.addEventListener('click', () => {
         unlockBrowserAudio();
         const username = el.usernameInput.value.trim();
@@ -1866,9 +2792,7 @@
       });
 
       el.usernameInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          el.startLiveBtn.click();
-        }
+        if (e.key === 'Enter') el.startLiveBtn.click();
       });
 
       el.stopLiveBtn.addEventListener('click', () => {
@@ -1876,23 +2800,34 @@
         socket.emit('stop-live');
       });
 
-      // Pengujian Sinkron
+      // Tombol Tes Sapaan & 9 Gift Sinkron
       el.testGreetingBtn.addEventListener('click', () => {
         unlockBrowserAudio();
         socket.emit('test-member', { name: 'Rina' });
       });
 
-      el.testRoseBtn.addEventListener('click', () => {
-        unlockBrowserAudio();
-        socket.emit('test-gift', { giftType: 'rose', sender: 'Andi' });
+      const TEST_SENDERS = ['Andi', 'Dina', 'Raka', 'Siti', 'Bima', 'Nadia'];
+      el.giftTestButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          unlockBrowserAudio();
+          const giftType = btn.dataset.testGift;
+          const giftName = btn.dataset.testName;
+          const sender = TEST_SENDERS[idx % TEST_SENDERS.length];
+          socket.emit('test-gift', { giftType, giftName, sender });
+        });
       });
 
-      el.testDonutBtn.addEventListener('click', () => {
-        unlockBrowserAudio();
-        socket.emit('test-gift', { giftType: 'donut', sender: 'Dina' });
+      // Pengaturan TTS Natural
+      el.voiceSelect.addEventListener('change', () => {
+        settings.voiceURI = el.voiceSelect.value;
+        saveSettings();
       });
 
-      // Pengaturan Sapaan TTS
+      el.randomGreetingToggle.addEventListener('change', () => {
+        settings.randomGreeting = el.randomGreetingToggle.checked;
+        saveSettings();
+      });
+
       el.greetingTemplate.addEventListener('input', () => {
         settings.greetingTemplate = el.greetingTemplate.value;
         saveSettings();
@@ -1905,7 +2840,7 @@
         saveSettings();
       });
 
-      // Upload Audio Custom Lokal (tanpa upload ke server)
+      // Audio Custom Lokal
       el.roseAudioInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -1916,10 +2851,7 @@
       });
 
       el.clearRoseAudioBtn.addEventListener('click', () => {
-        if (roseAudioUrl) {
-          URL.revokeObjectURL(roseAudioUrl);
-          roseAudioUrl = null;
-        }
+        if (roseAudioUrl) { URL.revokeObjectURL(roseAudioUrl); roseAudioUrl = null; }
         el.roseAudioInput.value = '';
         el.roseAudioStatus.textContent = 'Belum ada file (memakai suara efek bawaan)';
       });
@@ -1934,55 +2866,46 @@
       });
 
       el.clearDonutAudioBtn.addEventListener('click', () => {
-        if (donutAudioUrl) {
-          URL.revokeObjectURL(donutAudioUrl);
-          donutAudioUrl = null;
-        }
+        if (donutAudioUrl) { URL.revokeObjectURL(donutAudioUrl); donutAudioUrl = null; }
         el.donutAudioInput.value = '';
         el.donutAudioStatus.textContent = 'Belum ada file (memakai suara efek bawaan)';
       });
 
-      // Volume Slider
       el.volumeSlider.addEventListener('input', () => {
         const val = Math.max(0, Math.min(100, Number(el.volumeSlider.value) || 0));
         settings.sfxVolume = val;
         el.volumeVal.textContent = `${val}%`;
-        if (currentGiftAudio) {
-          currentGiftAudio.volume = val / 100;
-        }
+        if (currentGiftAudio) currentGiftAudio.volume = val / 100;
         saveSettings();
       });
 
-      // Bersihkan Log
       el.clearLogBtn.addEventListener('click', () => {
         el.logList.textContent = '';
       });
 
-      // Pancing unlock audio pada sentuhan pertama user di mana saja
       document.body.addEventListener('pointerdown', unlockBrowserAudio, { once: true });
 
       // =========================
       // RESTORE STATE AWAL
       // =========================
       el.usernameInput.value = settings.username || '';
+      el.randomGreetingToggle.checked = settings.randomGreeting !== false;
       el.greetingTemplate.value = settings.greetingTemplate || defaultSettings.greetingTemplate;
       el.cooldownInput.value = String(settings.cooldownSec ?? 3);
       el.volumeSlider.value = String(settings.sfxVolume ?? 85);
       el.volumeVal.textContent = `${el.volumeSlider.value}%`;
 
-      if (settings.cleanMode) {
-        document.body.classList.add('clean-mode');
-      }
+      if (settings.cleanMode) document.body.classList.add('clean-mode');
+      if (settings.bgPreset === 'custom' && !bgCustomImage) settings.bgPreset = 'neon';
 
       syncSoundUI();
       syncCameraUI();
+      syncBgUI();
 
-      // Jika sebelumnya perangkat ini diset sebagai HP 1 (kamera aktif), coba jalankan ulang otomatis
-      if (settings.cameraEnabled) {
-        startCamera();
-      }
+      if (settings.cameraEnabled) startCamera();
+      else if (settings.bgRemoveEnabled) el.bgModelStatus.textContent = 'Menunggu Kamera';
 
-      addLog('Aplikasi siap. Gunakan tombol Tes untuk cek sinkronisasi 2 HP.', 'status');
+      addLog('Aplikasi siap! Coba 9 tombol tes gift atau aktifkan Hapus Background.', 'status');
     })();
   </script>
 </body>
