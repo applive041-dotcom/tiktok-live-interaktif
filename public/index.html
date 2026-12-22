@@ -91,19 +91,19 @@
       height: 100%;
       transform-origin: center center;
       will-change: transform, filter;
-      background: #0b0b10;
+      background: #000;
+      overflow: hidden;
     }
 
     #cameraVideo {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      background: #000;
       display: block;
-      transition: transform 0.25s ease;
-    }
-
-    #cameraVideo.mirrored {
-      transform: scaleX(-1);
+      transform-origin: center center;
+      transform: scaleX(var(--cam-flip, -1)) scale(var(--cam-zoom, 1));
+      transition: transform 0.2s ease;
     }
 
     /* Placeholder saat kamera belum menyala */
@@ -1113,6 +1113,16 @@
               <button id="flipCamBtn" type="button" class="btn btn-sm">Flip Kamera</button>
               <button id="mirrorBtn" type="button" class="btn btn-sm btn-active">Mirror: ON</button>
             </div>
+            <div class="field">
+              <div class="card-header">
+                <label class="field-label" for="cameraZoomSlider">Zoom Kamera (50% - 150%)</label>
+                <button id="resetZoomBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 100%</button>
+              </div>
+              <div class="slider-row">
+                <input id="cameraZoomSlider" type="range" min="50" max="150" step="1" value="100" />
+                <span id="cameraZoomVal" class="mono-val">100%</span>
+              </div>
+            </div>
           </div>
 
           <!-- 5. Sapaan Penonton Baru (TTS Otomatis) -->
@@ -1195,6 +1205,7 @@
         cameraEnabled: false,
         mirrorEnabled: true,
         facingMode: 'user',
+        cameraZoom: 100,
         username: '',
         greetingTemplate: 'Halo {nama}, selamat bergabung di live!',
         cooldownSec: 3,
@@ -1242,6 +1253,9 @@
         flipCamBtn: document.getElementById('flipCamBtn'),
         mirrorBtn: document.getElementById('mirrorBtn'),
         cameraFacingLabel: document.getElementById('cameraFacingLabel'),
+        cameraZoomSlider: document.getElementById('cameraZoomSlider'),
+        cameraZoomVal: document.getElementById('cameraZoomVal'),
+        resetZoomBtn: document.getElementById('resetZoomBtn'),
         greetingTemplate: document.getElementById('greetingTemplate'),
         cooldownInput: document.getElementById('cooldownInput'),
         roseAudioInput: document.getElementById('roseAudioInput'),
@@ -1539,11 +1553,7 @@
 
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: settings.facingMode,
-              width: { ideal: 720 },
-              height: { ideal: 1280 }
-            },
+            video: { facingMode: settings.facingMode },
             audio: false
           });
 
@@ -1590,7 +1600,13 @@
 
         el.cameraFacingLabel.textContent = settings.facingMode === 'user' ? 'Kamera Depan' : 'Kamera Belakang';
 
-        el.cameraVideo.classList.toggle('mirrored', settings.mirrorEnabled);
+        const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100));
+        settings.cameraZoom = zoom;
+        el.cameraVideo.style.setProperty('--cam-flip', settings.mirrorEnabled ? '-1' : '1');
+        el.cameraVideo.style.setProperty('--cam-zoom', String(zoom / 100));
+        el.cameraZoomSlider.value = String(zoom);
+        el.cameraZoomVal.textContent = `${zoom}%`;
+
         el.mirrorBtn.textContent = `Mirror: ${settings.mirrorEnabled ? 'ON' : 'OFF'}`;
         el.mirrorBtn.classList.toggle('btn-active', settings.mirrorEnabled);
       }
@@ -1817,6 +1833,20 @@
 
       el.mirrorBtn.addEventListener('click', () => {
         settings.mirrorEnabled = !settings.mirrorEnabled;
+        saveSettings();
+        syncCameraUI();
+      });
+
+      el.cameraZoomSlider.addEventListener('input', () => {
+        const val = Math.max(50, Math.min(150, Number(el.cameraZoomSlider.value) || 100));
+        settings.cameraZoom = val;
+        el.cameraVideo.style.setProperty('--cam-zoom', String(val / 100));
+        el.cameraZoomVal.textContent = `${val}%`;
+        saveSettings();
+      });
+
+      el.resetZoomBtn.addEventListener('click', () => {
+        settings.cameraZoom = 100;
         saveSettings();
         syncCameraUI();
       });
