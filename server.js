@@ -191,8 +191,42 @@ async function synthesizeEdgeTts(text, voice) {
   });
 }
 
+async function synthesizeWithRetry(text, voice, attempts = 2) {
+  let lastErr = null;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await synthesizeEdgeTts(text, voice);
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 350));
+      }
+    }
+  }
+  throw lastErr || new Error('Gagal sintesis TTS');
+}
+
+// Endpoint diagnostik status Neural TTS untuk pengecekan cepat di Railway / Browser
+app.get('/api/tts-check', (_req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (!MsEdgeTTS) {
+    return res.status(503).json({
+      ok: false,
+      engine: 'msedge-tts',
+      error: 'Library msedge-tts belum terinstal di server.'
+    });
+  }
+  return res.status(200).json({
+    ok: true,
+    engine: 'msedge-tts',
+    voices: Array.from(ALLOWED_TTS_VOICES),
+    cacheEntries: ttsCache.size
+  });
+});
+
 // Endpoint TTS suara manusia natural (Microsoft Edge Neural TTS)
 app.get('/api/tts', async (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
   const rawText = typeof req.query.text === 'string' ? req.query.text : '';
   const requestedVoice = typeof req.query.voice === 'string' ? req.query.voice.trim() : DEFAULT_TTS_VOICE;
   const voice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : DEFAULT_TTS_VOICE;
@@ -203,28 +237,37 @@ app.get('/api/tts', async (req, res) => {
   }
 
   if (!MsEdgeTTS) {
-    return res.status(503).json({ error: 'Layanan Edge Neural TTS tidak tersedia.' });
+    return res.status(503).json({ error: 'Layanan Edge Neural TTS tidak tersedia di server.' });
   }
+
+  const sendMp3 = (buf, fromCache) => {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Length', String(buf.length));
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('X-TTS-Engine', 'msedge-tts');
+    res.setHeader('X-TTS-Voice', voice);
+    res.setHeader('X-TTS-Cache', fromCache ? 'HIT' : 'MISS');
+    return res.status(200).end(buf);
+  };
 
   const cacheKey = `${voice}:${cleanText}`;
   const cached = getCachedTts(cacheKey);
   if (cached) {
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', String(cached.length));
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    return res.status(200).send(cached);
+    return sendMp3(cached, true);
   }
 
   try {
-    const audioBuffer = await synthesizeEdgeTts(cleanText, voice);
+    const audioBuffer = await synthesizeWithRetry(cleanText, voice, 2);
     setCachedTts(cacheKey, audioBuffer);
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', String(audioBuffer.length));
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    return res.status(200).send(audioBuffer);
+    console.log(`[TTS] OK ${voice} (${audioBuffer.length} bytes): "${cleanText.slice(0, 60)}"`);
+    return sendMp3(audioBuffer, false);
   } catch (err) {
     console.warn(`[TTS] Gagal sintesis (${voice}):`, err?.message || err);
-    return res.status(502).json({ error: 'Gagal menghasilkan suara neural.' });
+    return res.status(502).json({
+      error: 'Gagal menghasilkan suara neural dari server.',
+      detail: err?.message || String(err)
+    });
   }
 });
 
