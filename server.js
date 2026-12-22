@@ -3,12 +3,63 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import { Server } from 'socket.io';
-import { TikTokLiveConnection, WebcastEvent, ControlEvent } from 'tiktok-live-connector';
+import * as tiktokConnector from 'tiktok-live-connector';
+import * as msedgeTtsPkg from 'msedge-tts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = process.env.PORT || 3000;
+
+// Dukungan aman tiktok-live-connector v2.x & fallback v1.x agar tidak crash saat start
+const TikTokConnectionClass =
+  tiktokConnector.TikTokLiveConnection ||
+  tiktokConnector.WebcastPushConnection ||
+  tiktokConnector.default?.TikTokLiveConnection ||
+  tiktokConnector.default?.WebcastPushConnection ||
+  null;
+
+const WebcastEvent = tiktokConnector.WebcastEvent || {
+  MEMBER: 'member',
+  GIFT: 'gift',
+  FOLLOW: 'follow',
+  SHARE: 'share',
+  SUB_NOTIFY: 'subNotify',
+  SUPER_FAN: 'superFan',
+  SUPER_FAN_JOIN: 'superFanJoin',
+  BARRAGE: 'barrage'
+};
+
+const ControlEvent = tiktokConnector.ControlEvent || {
+  DISCONNECTED: 'disconnected',
+  STREAM_END: 'streamEnd',
+  ERROR: 'error'
+};
+
+// Dukungan aman msedge-tts (Edge Neural TTS gratis tanpa API key)
+const MsEdgeTTS = msedgeTtsPkg.MsEdgeTTS || msedgeTtsPkg.default?.MsEdgeTTS || null;
+const TTS_OUTPUT_FORMAT =
+  msedgeTtsPkg.OUTPUT_FORMAT?.AUDIO_24KHZ_48KBITRATE_MONO_MP3 ||
+  msedgeTtsPkg.default?.OUTPUT_FORMAT?.AUDIO_24KHZ_48KBITRATE_MONO_MP3 ||
+  'audio-24khz-48kbitrate-mono-mp3';
+
+const ALLOWED_TTS_VOICES = new Set(['id-ID-GadisNeural', 'id-ID-ArdiNeural']);
+const DEFAULT_TTS_VOICE = 'id-ID-GadisNeural';
+const TTS_CACHE_MAX = 60;
+const TTS_TIMEOUT_MS = 12000;
+const ttsCache = new Map();
+
+const TEST_GIFT_MAP = {
+  rose: { name: 'Rose', id: 'test-rose' },
+  donut: { name: 'Doughnut', id: 'test-donut' },
+  coffee: { name: 'Coffee', id: 'test-coffee' },
+  heart: { name: 'Finger Heart', id: 'test-heart' },
+  cap: { name: 'Cap', id: 'test-cap' },
+  crown: { name: 'Crown', id: 'test-crown' },
+  rocket: { name: 'Rocket', id: 'test-rocket' },
+  icecream: { name: 'Ice Cream Cone', id: 'test-icecream' },
+  kiss: { name: 'Kiss', id: 'test-kiss' }
+};
 
 const app = express();
 const server = http.createServer(app);
@@ -20,11 +71,174 @@ const io = new Server(server, {
 });
 
 // Sajikan file statis dari folder "public"
-app.use(express.static(path.join(__dirname, 'public')));
+const publicDir = path.join(__dirname, 'public');
+app.use(express.static(publicDir));
+
+// Health check sederhana untuk Railway (status 200 "OK")
+app.get('/health', (_req, res) => {
+  res.status(200).send('OK');
+});
+
+// Sanitasi teks agar aman untuk SSML XML di Edge Neural TTS
+function sanitizeTtsText(raw) {
+  if (typeof raw !== 'string') return '';
+  let text = raw
+    // Hilangkan karakter kontrol & karakter berbahaya untuk XML SSML
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/&/g, ' dan ')
+    .replace(/[<>]/g, ' ')
+    .replace(/["'`]/g, '')
+    // Hilangkan emoji / simbol non-alfanumerik agar pelafalan lebih natural
+    .replace(/[^\p{L}\p{N}\s.,!?;:\-()]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (text.length > 260) {
+    text = text.slice(0, 260).trim();
+  }
+  return text;
+}
+
+function getCachedTts(key) {
+  if (!ttsCache.has(key)) return null;
+  const buf = ttsCache.get(key);
+  // Refresh urutan LRU
+  ttsCache.delete(key);
+  ttsCache.set(key, buf);
+  return buf;
+}
+
+function setCachedTts(key, buf) {
+  if (!buf || buf.length === 0 || buf.length > 1024 * 1024) return;
+  if (ttsCache.has(key)) ttsCache.delete(key);
+  ttsCache.set(key, buf);
+  while (ttsCache.size > TTS_CACHE_MAX) {
+    const oldestKey = ttsCache.keys().next().value;
+    ttsCache.delete(oldestKey);
+  }
+}
+
+async function synthesizeEdgeTts(text, voice) {
+  if (!MsEdgeTTS) {
+    throw new Error('Library msedge-tts belum tersedia.');
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let tts = null;
+    let timer = null;
+
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (tts) {
+        try {
+          tts.close();
+        } catch (_) {}
+        tts = null;
+      }
+    };
+
+    const fail = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err instanceof Error ? err : new Error(String(err)));
+    };
+
+    const succeed = (buffer) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(buffer);
+    };
+
+    timer = setTimeout(() => {
+      fail(new Error('TTS timeout'));
+    }, TTS_TIMEOUT_MS);
+
+    (async () => {
+      try {
+        tts = new MsEdgeTTS();
+        await tts.setMetadata(voice, TTS_OUTPUT_FORMAT);
+        if (settled) return;
+
+        const { audioStream } = tts.toStream(text);
+        const chunks = [];
+
+        audioStream.on('data', (chunk) => {
+          if (!settled) chunks.push(chunk);
+        });
+
+        audioStream.on('end', () => {
+          const buf = Buffer.concat(chunks);
+          if (buf.length === 0) {
+            fail(new Error('Audio TTS kosong'));
+          } else {
+            succeed(buf);
+          }
+        });
+
+        audioStream.on('error', (err) => {
+          fail(err);
+        });
+      } catch (err) {
+        fail(err);
+      }
+    })();
+  });
+}
+
+// Endpoint TTS suara manusia natural (Microsoft Edge Neural TTS)
+app.get('/api/tts', async (req, res) => {
+  const rawText = typeof req.query.text === 'string' ? req.query.text : '';
+  const requestedVoice = typeof req.query.voice === 'string' ? req.query.voice.trim() : DEFAULT_TTS_VOICE;
+  const voice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : DEFAULT_TTS_VOICE;
+  const cleanText = sanitizeTtsText(rawText);
+
+  if (!cleanText) {
+    return res.status(400).json({ error: 'Parameter text wajib diisi.' });
+  }
+
+  if (!MsEdgeTTS) {
+    return res.status(503).json({ error: 'Layanan Edge Neural TTS tidak tersedia.' });
+  }
+
+  const cacheKey = `${voice}:${cleanText}`;
+  const cached = getCachedTts(cacheKey);
+  if (cached) {
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Length', String(cached.length));
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(cached);
+  }
+
+  try {
+    const audioBuffer = await synthesizeEdgeTts(cleanText, voice);
+    setCachedTts(cacheKey, audioBuffer);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Content-Length', String(audioBuffer.length));
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(audioBuffer);
+  } catch (err) {
+    console.warn(`[TTS] Gagal sintesis (${voice}):`, err?.message || err);
+    return res.status(502).json({ error: 'Gagal menghasilkan suara neural.' });
+  }
+});
+
+// Root selalu menampilkan public/index.html
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(publicDir, 'index.html'));
+});
 
 // State koneksi TikTok terpusat (single source of truth untuk HP 1 & HP 2)
 let activeConnection = null;
 let connectionAttemptId = 0;
+const clubJoinDedup = new Map();
+const CLUB_JOIN_DEDUP_MS = 25000;
+
 let currentStatus = {
   connected: false,
   connecting: false,
@@ -51,15 +265,14 @@ function sanitizeUsername(raw) {
     clean = urlMatch[1];
   }
 
-  // Hapus semua tanda '@' di awal dan spasi
+  // Hapus tanda '@' di awal dan spasi
   clean = clean.replace(/^@+/, '').replace(/\s+/g, '');
-  // Sisakan karakter username TikTok yang valid
   clean = clean.replace(/[^a-zA-Z0-9._]/g, '');
   return clean;
 }
 
 function extractUser(data) {
-  const user = data?.user || {};
+  const user = data?.user || data?.common?.user || {};
   const uniqueId = user.displayId || user.uniqueId || data?.uniqueId || 'penonton';
   const nickname = user.nickname || data?.nickname || '';
   return {
@@ -69,43 +282,51 @@ function extractUser(data) {
   };
 }
 
+function emitClubJoin(data, eventType = 'subscribe') {
+  const { uniqueId, displayName } = extractUser(data);
+  const now = Date.now();
+  const dedupKey = String(uniqueId || displayName).toLowerCase();
+  const lastAt = clubJoinDedup.get(dedupKey) || 0;
+
+  // Cegah duplikasi jika TikTok mengirim event ganda (misal subNotify + subscribe)
+  if (now - lastAt < CLUB_JOIN_DEDUP_MS) return;
+  clubJoinDedup.set(dedupKey, now);
+
+  // Pangkas entri lama agar memori tetap ringan
+  if (clubJoinDedup.size > 200) {
+    for (const [key, ts] of clubJoinDedup.entries()) {
+      if (now - ts > CLUB_JOIN_DEDUP_MS) clubJoinDedup.delete(key);
+    }
+  }
+
+  console.log(`[Club Join] ${eventType} oleh @${uniqueId} (${displayName})`);
+  io.emit('club_join', {
+    name: displayName,
+    uniqueId,
+    eventType,
+    timestamp: now
+  });
+}
+
 async function disconnectActiveConnection() {
+  clubJoinDedup.clear();
   const prev = activeConnection;
   activeConnection = null;
   if (!prev) return;
 
   try {
     prev.removeAllListeners();
-  } catch (_) {
-    // Abaikan error pembersihan listener
-  }
+  } catch (_) {}
 
   try {
     await prev.disconnect();
-  } catch (_) {
-    // Abaikan jika koneksi sudah tertutup
-  }
+  } catch (_) {}
 }
-
-// Endpoint wake-up / health check untuk Render.com
-app.get('/health', (_req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    uptime: Math.floor(process.uptime()),
-    connected: currentStatus.connected,
-    username: currentStatus.username
-  });
-});
-
-// Fallback ke public/index.html untuk path root
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
 
 io.on('connection', (socket) => {
   console.log(`[Socket] Client terhubung: ${socket.id} (total: ${io.engine.clientsCount})`);
 
-  // Sinkronkan status terakhir dan jumlah perangkat saat HP 1 / HP 2 baru bergabung
+  // Sinkronkan status terakhir dan jumlah perangkat saat HP 1 / HP 2 baru masuk
   socket.emit('status', currentStatus);
   broadcastClientCount();
 
@@ -123,10 +344,20 @@ io.on('connection', (socket) => {
       return;
     }
 
+    if (!TikTokConnectionClass) {
+      broadcastStatus({
+        connected: false,
+        connecting: false,
+        username,
+        message: '',
+        error: 'Library tiktok-live-connector belum tersedia atau versinya tidak cocok.'
+      });
+      return;
+    }
+
     const attemptId = ++connectionAttemptId;
     await disconnectActiveConnection();
 
-    // Cek jika ada permintaan baru / stop-live selama menunggu disconnect
     if (attemptId !== connectionAttemptId) return;
 
     broadcastStatus({
@@ -139,7 +370,7 @@ io.on('connection', (socket) => {
 
     let connection;
     try {
-      connection = new TikTokLiveConnection(username, {
+      connection = new TikTokConnectionClass(username, {
         processInitialData: false,
         enableExtendedGiftInfo: true
       });
@@ -160,7 +391,7 @@ io.on('connection', (socket) => {
     activeConnection = connection;
 
     // Event penonton baru masuk
-    connection.on(WebcastEvent.MEMBER, (data) => {
+    connection.on(WebcastEvent.MEMBER || 'member', (data) => {
       if (attemptId !== connectionAttemptId) return;
       const { uniqueId, displayName } = extractUser(data);
       io.emit('member-join', {
@@ -170,14 +401,46 @@ io.on('connection', (socket) => {
       });
     });
 
+    // Event Gabung Club / Subscribe / Super Fan / Follow / Share
+    const registeredEvents = new Set();
+    const listenClubEvent = (eventName, eventType) => {
+      if (!eventName || registeredEvents.has(eventName)) return;
+      registeredEvents.add(eventName);
+      connection.on(eventName, (data) => {
+        if (attemptId !== connectionAttemptId) return;
+        emitClubJoin(data, eventType);
+      });
+    };
+
+    listenClubEvent(WebcastEvent.SUB_NOTIFY || 'subNotify', 'subscribe');
+    listenClubEvent('subscribe', 'subscribe');
+    listenClubEvent(WebcastEvent.SUPER_FAN_JOIN || 'superFanJoin', 'super_fan');
+    listenClubEvent(WebcastEvent.SUPER_FAN || 'superFan', 'super_fan');
+    listenClubEvent(WebcastEvent.FOLLOW || 'follow', 'follow');
+    listenClubEvent(WebcastEvent.SHARE || 'share', 'share');
+
+    // Deteksi tambahan fan club join dari event barrage (badge / notifikasi klub)
+    connection.on(WebcastEvent.BARRAGE || 'barrage', (data) => {
+      if (attemptId !== connectionAttemptId) return;
+      const content = String(
+        data?.content?.defaultPattern ||
+        data?.displayText?.defaultPattern ||
+        data?.common?.displayText?.defaultPattern ||
+        data?.msgText ||
+        ''
+      );
+      if (/fan\s*club|gabung\s*club|join.*team|super\s*fan|joined.*club|bergabung.*klub/i.test(content)) {
+        emitClubJoin(data, 'fan_club');
+      }
+    });
+
     // Event gift masuk (filter streak agar tidak bunyi ganda)
-    connection.on(WebcastEvent.GIFT, (data) => {
+    connection.on(WebcastEvent.GIFT || 'gift', (data) => {
       if (attemptId !== connectionAttemptId) return;
 
       const giftType = data?.giftDetails?.giftType ?? data?.gift?.type ?? data?.giftType;
       const repeatEnd = Boolean(data?.repeatEnd);
 
-      // Abaikan update sementara saat user masih spam klik gift streakable
       if (Number(giftType) === 1 && !repeatEnd) {
         return;
       }
@@ -204,8 +467,8 @@ io.on('connection', (socket) => {
       });
     });
 
-    // Event stream berakhir
-    connection.on(ControlEvent.STREAM_END, () => {
+    // Event siaran berakhir
+    connection.on(ControlEvent.STREAM_END || 'streamEnd', () => {
       if (attemptId !== connectionAttemptId) return;
       console.log(`[TikTok] Live @${username} telah berakhir.`);
       disconnectActiveConnection();
@@ -218,8 +481,8 @@ io.on('connection', (socket) => {
       });
     });
 
-    // Event koneksi terputus
-    connection.on(ControlEvent.DISCONNECTED, () => {
+    // Event terputus
+    connection.on(ControlEvent.DISCONNECTED || 'disconnected', () => {
       if (attemptId !== connectionAttemptId) return;
       console.log(`[TikTok] Terputus dari @${username}.`);
       activeConnection = null;
@@ -232,12 +495,11 @@ io.on('connection', (socket) => {
       });
     });
 
-    // Event error internal TikTok connector
-    connection.on(ControlEvent.ERROR, (err) => {
+    // Event error internal connector
+    connection.on(ControlEvent.ERROR || 'error', (err) => {
       if (attemptId !== connectionAttemptId) return;
       const detail = err?.info || err?.exception?.message || err?.message || 'Terjadi gangguan koneksi TikTok.';
       console.warn(`[TikTok] Warning/Error @${username}:`, detail);
-      // Jangan timpa status connected jika hanya warning fetch gift list
       if (!currentStatus.connected) {
         broadcastStatus({
           connected: false,
@@ -249,7 +511,7 @@ io.on('connection', (socket) => {
       }
     });
 
-    // Eksekusi koneksi
+    // Eksekusi koneksi ke TikTok Live
     try {
       const state = await connection.connect();
       if (attemptId !== connectionAttemptId) {
@@ -303,31 +565,18 @@ io.on('connection', (socket) => {
   });
 
   // Tes gift tersinkron antara HP 1 (visual) dan HP 2 (suara & kontrol)
-  const TEST_GIFT_MAP = {
-    rose: { name: 'Rose', id: 'test-rose' },
-    donut: { name: 'Doughnut', id: 'test-donut' },
-    coffee: { name: 'Coffee', id: 'test-coffee' },
-    heart: { name: 'Finger Heart', id: 'test-heart' },
-    cap: { name: 'Cap', id: 'test-cap' },
-    crown: { name: 'Crown', id: 'test-crown' },
-    rocket: { name: 'Rocket', id: 'test-rocket' },
-    icecream: { name: 'Ice Cream Cone', id: 'test-icecream' },
-    kiss: { name: 'Kiss', id: 'test-kiss' }
-  };
-
   socket.on('test-gift', (payload) => {
     const giftType = String(payload?.giftType || '').toLowerCase();
     const rawSender = typeof payload?.sender === 'string' ? payload.sender.trim() : '';
     const sender = (rawSender || 'Penonton Uji').slice(0, 40);
 
     const mapped = TEST_GIFT_MAP[giftType];
-    if (!mapped) {
-      return;
-    }
+    if (!mapped) return;
 
-    const giftName = typeof payload?.giftName === 'string' && payload.giftName.trim()
-      ? payload.giftName.trim().slice(0, 40)
-      : mapped.name;
+    const giftName =
+      typeof payload?.giftName === 'string' && payload.giftName.trim()
+        ? payload.giftName.trim().slice(0, 40)
+        : mapped.name;
 
     console.log(`[Test Gift] ${giftType} (${giftName}) dari ${sender} (dipicu oleh ${socket.id})`);
 
@@ -343,7 +592,7 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Tes sapaan penonton baru tersinkron (opsional untuk tes dari HP 2 ke HP 1/2)
+  // Tes sapaan penonton baru tersinkron
   socket.on('test-member', (payload) => {
     const rawName = typeof payload?.name === 'string' ? payload.name.trim() : '';
     const name = (rawName || 'Budi Santoso').slice(0, 40);
@@ -355,13 +604,42 @@ io.on('connection', (socket) => {
     });
   });
 
+  // Tes gabung club VIP tersinkron antara HP 1 & HP 2
+  socket.on('test-club-join', (payload) => {
+    const rawName = typeof payload?.name === 'string' ? payload.name.trim() : '';
+    const name = (rawName || 'Budi Santoso').slice(0, 40);
+    console.log(`[Test Club Join] ${name} (dipicu oleh ${socket.id})`);
+    io.emit('club_join', {
+      name,
+      uniqueId: name.toLowerCase().replace(/\s+/g, '_') || 'member_vip',
+      eventType: 'test',
+      isTest: true,
+      timestamp: Date.now()
+    });
+  });
+
   socket.on('disconnect', () => {
     console.log(`[Socket] Client terputus: ${socket.id} (sisa: ${io.engine.clientsCount})`);
     broadcastClientCount();
   });
 });
 
-// Graceful shutdown untuk Render.com
+// Cegah proses crash karena error jaringan / WebSocket tak terduga
+process.on('unhandledRejection', (reason) => {
+  console.error('[Process] Unhandled Rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Process] Uncaught Exception:', err);
+});
+
+// Error binding port
+server.on('error', (err) => {
+  console.error('[Server] Gagal listen pada port ' + PORT + ':', err);
+  process.exit(1);
+});
+
+// Graceful shutdown untuk Railway / Render
 async function shutdown() {
   console.log('[Server] Menutup server dengan rapi...');
   connectionAttemptId++;
@@ -377,5 +655,11 @@ process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server TikTok Live Interaktif aktif di http://0.0.0.0:${PORT}`);
+  console.log('Server running on port ' + PORT);
+  if (!TikTokConnectionClass) {
+    console.warn('[Warning] tiktok-live-connector class tidak terdeteksi — mode server & tes tetap aktif.');
+  }
+  if (!MsEdgeTTS) {
+    console.warn('[Warning] msedge-tts tidak terdeteksi — frontend akan fallback ke Web Speech API.');
+  }
 });

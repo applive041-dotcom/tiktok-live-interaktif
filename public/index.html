@@ -508,15 +508,15 @@
       left: 50%;
       top: calc(var(--safe-top) + 58px);
       z-index: 16;
-      width: calc(100% - 28px);
-      max-width: 390px;
-      padding: 12px 16px;
+      width: calc(100% - 24px);
+      max-width: 400px;
+      padding: 13px 16px;
       border-radius: 18px;
-      background: rgba(12, 12, 16, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 12, 16, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
       display: flex;
       align-items: center;
       gap: 12px;
@@ -532,15 +532,15 @@
     }
 
     .gift-popup-icon {
-      width: 48px;
-      height: 48px;
+      width: 50px;
+      height: 50px;
       border-radius: 14px;
       display: grid;
       place-items: center;
-      font-size: 28px;
+      font-size: 30px;
       flex-shrink: 0;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     .gift-popup-body {
@@ -549,54 +549,224 @@
     }
 
     .gift-popup-name {
-      font-size: 16px;
+      font-size: 16.5px;
       font-weight: 800;
       line-height: 1.25;
       color: #fff;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      word-break: break-word;
     }
 
     .gift-popup-sender {
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       color: var(--cyan);
-      margin-top: 2px;
+      margin-top: 3px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .gift-popup.accent-rose { border-color: rgba(251, 113, 133, 0.65); }
-    .gift-popup.accent-donut { border-color: rgba(251, 191, 36, 0.65); }
-    .gift-popup.accent-coffee { border-color: rgba(217, 119, 6, 0.65); }
-    .gift-popup.accent-heart { border-color: rgba(244, 63, 94, 0.72); }
-    .gift-popup.accent-cap { border-color: rgba(56, 189, 248, 0.65); }
-    .gift-popup.accent-crown { border-color: rgba(250, 204, 21, 0.8); }
-    .gift-popup.accent-rocket { border-color: rgba(96, 165, 250, 0.7); }
-    .gift-popup.accent-icecream { border-color: rgba(232, 121, 249, 0.65); }
-    .gift-popup.accent-kiss { border-color: rgba(251, 146, 60, 0.7); }
+    .gift-popup.accent-rose { border-color: rgba(251, 113, 133, 0.75); }
+    .gift-popup.accent-donut { border-color: rgba(251, 191, 36, 0.75); }
+    .gift-popup.accent-coffee { border-color: rgba(217, 119, 6, 0.75); }
+    .gift-popup.accent-heart { border-color: rgba(244, 63, 94, 0.8); }
+    .gift-popup.accent-cap { border-color: rgba(56, 189, 248, 0.75); }
+    .gift-popup.accent-crown { border-color: rgba(250, 204, 21, 0.9); }
+    .gift-popup.accent-rocket { border-color: rgba(96, 165, 250, 0.78); }
+    .gift-popup.accent-icecream { border-color: rgba(232, 121, 249, 0.75); }
+    .gift-popup.accent-kiss { border-color: rgba(251, 146, 60, 0.78); }
+
+    /* =========================
+       EFEK VIP GABUNG CLUB (BINGKAI EMAS/NEON + BANNER)
+       ========================= */
+    .club-border-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      border-radius: 2px;
+      border: 6px solid transparent;
+      box-shadow:
+        inset 0 0 0 4px rgba(250, 204, 21, 0.95),
+        inset 0 0 48px rgba(250, 204, 21, 0.75),
+        inset 0 0 92px rgba(34, 211, 238, 0.55);
+    }
+
+    .club-border-overlay.active {
+      animation: vipFramePulse 3s ease-in-out forwards;
+    }
+
+    @keyframes vipFramePulse {
+      0% {
+        opacity: 0;
+        box-shadow:
+          inset 0 0 0 3px rgba(250, 204, 21, 0.85),
+          inset 0 0 30px rgba(250, 204, 21, 0.5),
+          inset 0 0 60px rgba(192, 132, 252, 0.45);
+      }
+      12% {
+        opacity: 1;
+        box-shadow:
+          inset 0 0 0 6px rgba(250, 204, 21, 1),
+          inset 0 0 58px rgba(251, 191, 36, 0.9),
+          inset 0 0 110px rgba(34, 211, 238, 0.75);
+      }
+      35% {
+        opacity: 1;
+        box-shadow:
+          inset 0 0 0 5px rgba(34, 211, 238, 1),
+          inset 0 0 58px rgba(192, 132, 252, 0.85),
+          inset 0 0 105px rgba(250, 204, 21, 0.72);
+      }
+      60% {
+        opacity: 1;
+        box-shadow:
+          inset 0 0 0 6px rgba(250, 204, 21, 1),
+          inset 0 0 54px rgba(251, 191, 36, 0.88),
+          inset 0 0 95px rgba(244, 63, 94, 0.55);
+      }
+      85% {
+        opacity: 0.85;
+        box-shadow:
+          inset 0 0 0 4px rgba(250, 204, 21, 0.9),
+          inset 0 0 38px rgba(34, 211, 238, 0.55);
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    .club-banner {
+      position: absolute;
+      left: 50%;
+      top: 34%;
+      z-index: 18;
+      width: calc(100% - 28px);
+      max-width: 390px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(24, 16, 48, 0.94), rgba(66, 32, 6, 0.94));
+      border: 2px solid rgba(250, 204, 21, 0.95);
+      box-shadow:
+        0 0 36px rgba(250, 204, 21, 0.55),
+        0 0 68px rgba(34, 211, 238, 0.35),
+        0 20px 44px rgba(0, 0, 0, 0.75);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, 16px) scale(0.84);
+      transition: opacity 0.25s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .club-banner.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .club-banner-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #facc15, #fb923c);
+      color: #1c1917;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .club-banner-title {
+      font-size: 18.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      color: #fef08a;
+      text-shadow: 0 2px 12px rgba(250, 204, 21, 0.55);
+      word-break: break-word;
+    }
+
+    .club-banner-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e4e4e7;
+    }
+
+    /* =========================
+       KETERANGAN GIFT & AKSI DI LAYAR 9:16 (TETAP MUNCUL DI MODE BERSIH)
+       ========================= */
+    .gift-legend {
+      position: absolute;
+      right: 10px;
+      bottom: calc(var(--safe-bottom) + 16px);
+      z-index: 11;
+      max-width: 215px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: rgba(9, 9, 13, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease;
+    }
+
+    .gift-legend.hidden-legend {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .gift-legend-title {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #facc15;
+      margin-bottom: 4px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .gift-legend-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.28;
+      color: rgba(255, 255, 255, 0.94);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .gift-legend-list li {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     /* Toast Penonton Masuk */
     .member-toast {
       position: absolute;
-      left: 14px;
-      bottom: calc(var(--safe-bottom) + 20px);
+      left: 12px;
+      bottom: calc(var(--safe-bottom) + 18px);
       z-index: 12;
-      max-width: calc(100% - 28px);
-      padding: 8px 12px;
+      max-width: calc(100% - 235px);
+      min-width: 120px;
+      padding: 8px 11px;
       border-radius: 12px;
-      background: rgba(12, 12, 16, 0.76);
-      border: 1px solid rgba(34, 211, 238, 0.35);
+      background: rgba(12, 12, 16, 0.78);
+      border: 1px solid rgba(34, 211, 238, 0.38);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text);
       pointer-events: none;
       opacity: 0;
       transform: translateY(8px);
       transition: opacity 0.25s ease, transform 0.25s ease;
+      word-break: break-word;
     }
 
     .member-toast.visible {
@@ -1049,10 +1219,17 @@
 
     .log-item .log-time { color: var(--text-muted); margin-right: 6px; font-size: 10.5px; }
     .log-item.join { border-left-color: var(--cyan); }
+    .log-item.club { border-left-color: #facc15; color: #fef08a; }
     .log-item.rose { border-left-color: var(--rose); }
     .log-item.donut { border-left-color: var(--amber); }
     .log-item.status { border-left-color: var(--emerald); }
     .log-item.error { border-left-color: var(--danger); color: #fecaca; }
+
+    .btn-vip {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(168, 85, 247, 0.32));
+      border-color: rgba(250, 204, 21, 0.72);
+      color: #fef08a;
+    }
 
     .helper-note { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
     .drawer-scroll::-webkit-scrollbar, .log-list::-webkit-scrollbar { width: 4px; }
@@ -1091,15 +1268,37 @@
       <div class="stage-vignette"></div>
       <div id="fxOverlay" class="fx-overlay"></div>
       <div id="giftGlow" class="gift-glow"></div>
+      <div id="clubBorderOverlay" class="club-border-overlay"></div>
 
-      <!-- Banner / Toast Gift Masuk -->
+      <!-- Banner / Toast Gift Masuk Besar -->
       <div id="giftPopup" class="gift-popup" role="status" aria-live="polite">
         <div id="giftPopupIcon" class="gift-popup-icon">🎁</div>
         <div class="gift-popup-body">
-          <div id="giftPopupName" class="gift-popup-name">Nama Gift</div>
-          <div id="giftPopupSender" class="gift-popup-sender">dari @Pengirim</div>
+          <div id="giftPopupName" class="gift-popup-name">@Nama kirim Gift</div>
+          <div id="giftPopupSender" class="gift-popup-sender">Efek aktif di layar</div>
         </div>
       </div>
+
+      <!-- Banner VIP Gabung Club -->
+      <div id="clubBanner" class="club-banner" role="status" aria-live="polite">
+        <div class="club-banner-badge">⭐ MEMBER VIP CLUB ⭐</div>
+        <div id="clubBannerTitle" class="club-banner-title">🎉 SELAMAT DATANG DI CLUB, @Nama!</div>
+        <div id="clubBannerSub" class="club-banner-sub">Terima kasih sudah bergabung di keluarga kita!</div>
+      </div>
+
+      <!-- Keterangan Gift & Aksi di Layar 9:16 (Tetap Terlihat saat Mode Bersih) -->
+      <aside id="giftLegend" class="gift-legend" aria-label="Keterangan Gift dan Aksi">
+        <div class="gift-legend-title">Keterangan Gift &amp; Aksi</div>
+        <ul class="gift-legend-list">
+          <li>🌹 Mawar = Mengecil &amp; Loncat</li>
+          <li>🍩 Donat = Gendut Lucu</li>
+          <li>☕ Kopi = Getar Kencang</li>
+          <li>💗 Hati = Mantul + Love</li>
+          <li>👑 Mahkota = Zoom Gagah + Confetti</li>
+          <li>🚀 Roket = Terbang Diagonal</li>
+          <li>🍦 Es Krim = Gepeng/Mencair</li>
+        </ul>
+      </aside>
 
       <!-- Toast Penonton Masuk -->
       <div id="memberToast" class="member-toast"></div>
@@ -1199,11 +1398,14 @@
             </div>
           </div>
 
-          <!-- 3. Tombol Pengujian 9 Efek Gift Lucu (Sinkron HP 1 & HP 2) -->
+          <!-- 3. Pengujian Sinkron (HP 1 & HP 2) -->
           <div class="card">
             <div class="card-header">
-              <span class="card-title">Tes 9 Efek Gift Lucu (HP 1 &amp; HP 2)</span>
-              <button id="testGreetingBtn" type="button" class="btn btn-sm btn-active" style="padding:4px 9px;font-size:11px;">Tes Sapaan</button>
+              <span class="card-title">Pengujian Sinkron (HP 1 &amp; HP 2)</span>
+            </div>
+            <div class="grid-2">
+              <button id="testGreetingBtn" type="button" class="btn btn-sm btn-active">👋 Tes Sapaan</button>
+              <button id="testClubJoinBtn" type="button" class="btn btn-sm btn-vip">🎉 Tes Gabung Club</button>
             </div>
             <div class="grid-3">
               <button type="button" class="btn gift-test-btn" data-test-gift="rose" data-test-name="Rose">
@@ -1319,17 +1521,26 @@
             </div>
           </div>
 
-          <!-- 6. Sapaan Penonton Baru (TTS Natural id-ID) -->
+          <!-- 6. Suara Manusia Asli (Edge Neural TTS) -->
           <div class="card">
             <div class="card-header">
-              <span class="card-title">Sapaan Penonton Baru (TTS Natural)</span>
+              <span class="card-title">Suara Sapaan &amp; Gift (Manusia Asli)</span>
             </div>
             <div class="field">
-              <label class="field-label" for="voiceSelect">Pilihan Suara (Otomatis prioritas suara paling natural)</label>
-              <select id="voiceSelect">
-                <option value="">Otomatis (Paling Natural)</option>
+              <label class="field-label" for="ttsVoiceSelect">Pilihan Suara Utama (/api/tts Neural)</label>
+              <select id="ttsVoiceSelect">
+                <option value="id-ID-GadisNeural">Perempuan Ramah (Gadis)</option>
+                <option value="id-ID-ArdiNeural">Laki-laki Santai (Ardi)</option>
               </select>
             </div>
+            <label class="checkbox-row">
+              <input id="giftVoiceToggle" type="checkbox" checked />
+              <span>Ucapkan terima kasih suara saat gift masuk</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="showLegendToggle" type="checkbox" checked />
+              <span>Tampilkan "Keterangan Gift &amp; Aksi" di layar 9:16</span>
+            </label>
             <label class="checkbox-row">
               <input id="randomGreetingToggle" type="checkbox" checked />
               <span>Gunakan variasi kalimat sapaan natural (acak)</span>
@@ -1338,13 +1549,19 @@
               <label class="field-label" for="greetingTemplate">Template Custom (jika acak OFF, gunakan {nama})</label>
               <input id="greetingTemplate" type="text" value="Hai kak {nama}, selamat datang ya di live kita!" />
             </div>
+            <div class="field">
+              <label class="field-label" for="voiceSelect">Suara Cadangan (jika /api/tts gagal — Web Speech)</label>
+              <select id="voiceSelect">
+                <option value="">Otomatis (Paling Natural)</option>
+              </select>
+            </div>
             <div class="row">
               <div class="field" style="width: 120px; flex-shrink: 0;">
                 <label class="field-label" for="cooldownInput">Cooldown (detik)</label>
-                <input id="cooldownInput" type="number" min="0" max="60" step="1" value="3" />
+                <input id="cooldownInput" type="number" min="0" max="60" step="1" value="2" />
               </div>
               <div class="helper-note" style="padding-top: 16px;">
-                Rate santai <strong>0.95</strong> • Pitch ramah <strong>1.05</strong> • Antrean otomatis.
+                Audio MP3 neural natural • Otomatis fallback ke Web Speech jika offline.
               </div>
             </div>
           </div>
@@ -1393,6 +1610,9 @@
     </div>
   </div>
 
+  <!-- Audio tersembunyi untuk pemutaran Edge Neural TTS MP3 -->
+  <audio id="ttsAudio" preload="none" playsinline></audio>
+
   <!-- MediaPipe Selfie Segmentation (CDN) & Socket.IO server -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
   <script src="/socket.io/socket.io.js"></script>
@@ -1416,6 +1636,7 @@
         rose: {
           key: 'rose',
           label: 'Mawar',
+          actionShort: 'Loncat!',
           emoji: '🌹',
           animClass: 'anim-rose',
           glowClass: 'rose',
@@ -1426,6 +1647,7 @@
         donut: {
           key: 'donut',
           label: 'Donat',
+          actionShort: 'Gendut Lucu!',
           emoji: '🍩',
           animClass: 'anim-donut',
           glowClass: 'donut',
@@ -1435,7 +1657,8 @@
         },
         coffee: {
           key: 'coffee',
-          label: 'Kopi / Teh',
+          label: 'Kopi',
+          actionShort: 'Getar Kencang!',
           emoji: '☕',
           animClass: 'anim-coffee',
           glowClass: '',
@@ -1445,8 +1668,9 @@
         },
         heart: {
           key: 'heart',
-          label: 'Hati Jari',
-          emoji: '🫶',
+          label: 'Hati',
+          actionShort: 'Mantul + Love!',
+          emoji: '💗',
           animClass: 'anim-heart',
           glowClass: 'warm',
           accentClass: 'accent-heart',
@@ -1456,7 +1680,8 @@
         },
         cap: {
           key: 'cap',
-          label: 'Topi / Kacamata',
+          label: 'Topi',
+          actionShort: 'Gaya Keren!',
           emoji: '🧢',
           animClass: 'anim-cap',
           glowClass: '',
@@ -1467,7 +1692,8 @@
         },
         crown: {
           key: 'crown',
-          label: 'Mahkota / Sultan',
+          label: 'Mahkota',
+          actionShort: 'Zoom Gagah!',
           emoji: '👑',
           animClass: 'anim-crown',
           glowClass: 'gold',
@@ -1478,7 +1704,8 @@
         },
         rocket: {
           key: 'rocket',
-          label: 'Roket / Pesawat',
+          label: 'Roket',
+          actionShort: 'Terbang!',
           emoji: '🚀',
           animClass: 'anim-rocket',
           glowClass: '',
@@ -1488,7 +1715,8 @@
         },
         icecream: {
           key: 'icecream',
-          label: 'Es Krim / Panda',
+          label: 'Es Krim',
+          actionShort: 'Gepeng/Mencair!',
           emoji: '🍦',
           animClass: 'anim-icecream',
           glowClass: '',
@@ -1498,7 +1726,8 @@
         },
         kiss: {
           key: 'kiss',
-          label: 'Ciuman / Pelukan',
+          label: 'Ciuman',
+          actionShort: 'Peluk Hangat!',
           emoji: '💋',
           animClass: 'anim-kiss',
           glowClass: 'warm',
@@ -1510,7 +1739,6 @@
       };
 
       const ALL_ANIM_CLASSES = Object.values(GIFT_EFFECTS).map((g) => g.animClass);
-      const ALL_ACCENT_CLASSES = Object.values(GIFT_EFFECTS).map((g) => g.accentClass);
 
       const defaultSettings = {
         soundEnabled: true,
@@ -1523,10 +1751,13 @@
         bgSensitivity: 0.75,
         bgFeather: 3,
         username: '',
+        ttsVoice: 'id-ID-GadisNeural',
+        giftVoiceEnabled: true,
+        showGiftLegend: true,
         randomGreeting: true,
         greetingTemplate: 'Hai kak {nama}, selamat datang ya di live kita!',
         voiceURI: '',
-        cooldownSec: 3,
+        cooldownSec: 2,
         sfxVolume: 85,
         cleanMode: false
       };
@@ -1542,11 +1773,17 @@
         placeholderSub: document.getElementById('placeholderSub'),
         fxOverlay: document.getElementById('fxOverlay'),
         giftGlow: document.getElementById('giftGlow'),
+        clubBorderOverlay: document.getElementById('clubBorderOverlay'),
+        clubBanner: document.getElementById('clubBanner'),
+        clubBannerTitle: document.getElementById('clubBannerTitle'),
+        clubBannerSub: document.getElementById('clubBannerSub'),
+        giftLegend: document.getElementById('giftLegend'),
         giftPopup: document.getElementById('giftPopup'),
         giftPopupIcon: document.getElementById('giftPopupIcon'),
         giftPopupName: document.getElementById('giftPopupName'),
         giftPopupSender: document.getElementById('giftPopupSender'),
         memberToast: document.getElementById('memberToast'),
+        ttsAudio: document.getElementById('ttsAudio'),
         topStatusDot: document.getElementById('topStatusDot'),
         topStatusText: document.getElementById('topStatusText'),
         clientsBadge: document.getElementById('clientsBadge'),
@@ -1568,6 +1805,7 @@
         statusBannerText: document.getElementById('statusBannerText'),
         queueBadge: document.getElementById('queueBadge'),
         testGreetingBtn: document.getElementById('testGreetingBtn'),
+        testClubJoinBtn: document.getElementById('testClubJoinBtn'),
         giftTestButtons: Array.from(document.querySelectorAll('[data-test-gift]')),
         camStartStopBtn: document.getElementById('camStartStopBtn'),
         flipCamBtn: document.getElementById('flipCamBtn'),
@@ -1589,6 +1827,9 @@
         bgFeatherSlider: document.getElementById('bgFeatherSlider'),
         bgFeatherVal: document.getElementById('bgFeatherVal'),
         resetBgFeatherBtn: document.getElementById('resetBgFeatherBtn'),
+        ttsVoiceSelect: document.getElementById('ttsVoiceSelect'),
+        giftVoiceToggle: document.getElementById('giftVoiceToggle'),
+        showLegendToggle: document.getElementById('showLegendToggle'),
         voiceSelect: document.getElementById('voiceSelect'),
         randomGreetingToggle: document.getElementById('randomGreetingToggle'),
         greetingTemplate: document.getElementById('greetingTemplate'),
@@ -1611,13 +1852,17 @@
       let roseAudioUrl = null;
       let donutAudioUrl = null;
       let currentGiftAudio = null;
+      let activeTtsObjectUrl = null;
+      let activeTtsAbort = null;
       let popupTimer = null;
+      let clubTimer = null;
       let memberToastTimer = null;
       let speechQueue = [];
       let isSpeaking = false;
       let cooldownTimer = null;
       let lastSpokenAt = 0;
       let lastGreetingIdx = -1;
+      let ttsUnlocked = false;
 
       // 2-Layer Canvas + Offscreen MediaPipe Segmentation
       const bgCtx = el.bgCanvas.getContext('2d');
@@ -1703,6 +1948,41 @@
 
         try {
           if ('speechSynthesis' in window) window.speechSynthesis.resume();
+        } catch (_) {}
+
+        // Warm-up elemen <audio> sekali agar autoplay HTML5 Audio jalan mulus di HP
+        if (!ttsUnlocked && el.ttsAudio) {
+          ttsUnlocked = true;
+          try {
+            el.ttsAudio.volume = Math.max(0.1, Math.min(1, settings.sfxVolume / 100));
+            el.ttsAudio.load();
+          } catch (_) {}
+        }
+      }
+
+      function playClubFanfare() {
+        if (!settings.soundEnabled) return;
+        try {
+          unlockBrowserAudio();
+          if (!audioCtx) return;
+          const vol = Math.max(0, Math.min(1, settings.sfxVolume / 100));
+          if (vol <= 0) return;
+
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          const now = audioCtx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.001, now + i * 0.11);
+            gain.gain.linearRampToValueAtTime(0.22 * vol, now + i * 0.11 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.55);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.58);
+          });
         } catch (_) {}
       }
 
@@ -1792,7 +2072,7 @@
       }
 
       // =========================
-      // TTS NATURAL (id-ID + PRIORITAS SUARA + VARIASI)
+      // SUARA MANUSIA ASLI: EDGE NEURAL TTS (/api/tts) + FALLBACK WEB SPEECH
       // =========================
       function scoreIndonesianVoice(voice) {
         if (!voice) return -1;
@@ -1852,7 +2132,7 @@
         }
       }
 
-      function pickActiveVoice() {
+      function pickActiveFallbackVoice() {
         const voices = getSortedIndonesianVoices();
         if (settings.voiceURI) {
           const chosen = voices.find((v) => v.voiceURI === settings.voiceURI);
@@ -1879,25 +2159,148 @@
         el.queueBadge.textContent = `Antrean: ${speechQueue.length}`;
       }
 
-      function enqueueGreeting(name) {
+      function enqueueSpeechText(text, priority = false) {
         if (!settings.soundEnabled) return;
-        if (!('speechSynthesis' in window)) {
-          addLog('Browser ini tidak mendukung Web Speech TTS.', 'error');
-          return;
+        const clean = String(text || '').trim();
+        if (!clean) return;
+
+        if (speechQueue.length >= MAX_QUEUE) {
+          if (priority) {
+            const normalIdx = speechQueue.findIndex((item) => !item.priority);
+            if (normalIdx >= 0) speechQueue.splice(normalIdx, 1);
+            else speechQueue.shift();
+          } else {
+            speechQueue.shift();
+          }
         }
-        const safeName = String(name || 'teman').trim().slice(0, 40) || 'teman';
-        if (speechQueue.length >= MAX_QUEUE) speechQueue.shift();
-        speechQueue.push(safeName);
+
+        const entry = { text: clean, priority: Boolean(priority) };
+        if (priority) {
+          // Taruh di depan antrean non-prioritas agar sapaan VIP / Club langsung terdengar
+          const insertIdx = speechQueue.findIndex((item) => !item.priority);
+          if (insertIdx === -1) speechQueue.push(entry);
+          else speechQueue.splice(insertIdx, 0, entry);
+        } else {
+          speechQueue.push(entry);
+        }
+
         updateQueueBadge();
         processSpeechQueue();
       }
 
-      function processSpeechQueue() {
+      function enqueueGreeting(name) {
+        const safeName = String(name || 'teman').trim().slice(0, 40) || 'teman';
+        enqueueSpeechText(buildGreetingText(safeName), false);
+      }
+
+      function revokeActiveTtsUrl() {
+        if (activeTtsObjectUrl) {
+          try { URL.revokeObjectURL(activeTtsObjectUrl); } catch (_) {}
+          activeTtsObjectUrl = null;
+        }
+      }
+
+      function speakWithWebSpeechFallback(text) {
+        return new Promise((resolve) => {
+          if (!('speechSynthesis' in window) || !settings.soundEnabled) {
+            resolve();
+            return;
+          }
+          try {
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'id-ID';
+            utter.rate = 0.95;
+            utter.pitch = 1.05;
+            utter.volume = Math.max(0.1, Math.min(1, settings.sfxVolume / 100));
+            const chosenVoice = pickActiveFallbackVoice();
+            if (chosenVoice) utter.voice = chosenVoice;
+
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              resolve();
+            };
+            utter.onend = finish;
+            utter.onerror = finish;
+            setTimeout(finish, 14000);
+            window.speechSynthesis.speak(utter);
+          } catch (_) {
+            resolve();
+          }
+        });
+      }
+
+      async function playNeuralTtsAudio(text) {
+        const voice = settings.ttsVoice === 'id-ID-ArdiNeural' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural';
+        const url = `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}`;
+
+        const controller = new AbortController();
+        activeTtsAbort = controller;
+        const timeoutId = setTimeout(() => controller.abort(), 11000);
+
+        let blob;
+        try {
+          const resp = await fetch(url, { signal: controller.signal });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          blob = await resp.blob();
+          if (!blob || blob.size < 100) throw new Error('Audio kosong');
+        } finally {
+          clearTimeout(timeoutId);
+          if (activeTtsAbort === controller) activeTtsAbort = null;
+        }
+
+        if (!settings.soundEnabled) return;
+
+        revokeActiveTtsUrl();
+        activeTtsObjectUrl = URL.createObjectURL(blob);
+
+        await new Promise((resolve, reject) => {
+          const audio = el.ttsAudio;
+          let settled = false;
+
+          const cleanup = () => {
+            audio.onended = null;
+            audio.onerror = null;
+            audio.onpause = null;
+            revokeActiveTtsUrl();
+          };
+
+          const finishOk = () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve();
+          };
+
+          const finishErr = (err) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(err);
+          };
+
+          audio.src = activeTtsObjectUrl;
+          audio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
+          audio.onended = finishOk;
+          audio.onerror = () => finishErr(new Error('Gagal memutar MP3 TTS'));
+
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch((err) => finishErr(err));
+          }
+
+          // Pengaman agar antrean tidak macet
+          setTimeout(finishOk, 18000);
+        });
+      }
+
+      async function processSpeechQueue() {
         if (!settings.soundEnabled || isSpeaking || speechQueue.length === 0) return;
 
         const cooldownMs = Math.max(0, Number(settings.cooldownSec) || 0) * 1000;
         const elapsed = Date.now() - lastSpokenAt;
-        if (elapsed < cooldownMs) {
+        if (!speechQueue[0]?.priority && elapsed < cooldownMs) {
           if (!cooldownTimer) {
             cooldownTimer = setTimeout(() => {
               cooldownTimer = null;
@@ -1907,38 +2310,28 @@
           return;
         }
 
-        const nextName = speechQueue.shift();
+        const nextItem = speechQueue.shift();
         updateQueueBadge();
-        const text = buildGreetingText(nextName);
+        if (!nextItem || !nextItem.text) return;
 
+        isSpeaking = true;
         try {
-          isSpeaking = true;
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'id-ID';
-          utter.rate = 0.95; // Lebih santai & natural (0.92 - 0.98)
-          utter.pitch = 1.05; // Ramah & tidak datar
-          utter.volume = Math.max(0.1, Math.min(1, settings.sfxVolume / 100));
-
-          const chosenVoice = pickActiveVoice();
-          if (chosenVoice) utter.voice = chosenVoice;
-
-          const finish = () => {
-            isSpeaking = false;
-            lastSpokenAt = Date.now();
-            if (speechQueue.length > 0) {
-              const waitMs = Math.max(0, Number(settings.cooldownSec) || 0) * 1000;
-              cooldownTimer = setTimeout(() => {
-                cooldownTimer = null;
-                processSpeechQueue();
-              }, waitMs);
-            }
-          };
-
-          utter.onend = finish;
-          utter.onerror = () => finish();
-          window.speechSynthesis.speak(utter);
-        } catch (_) {
+          await playNeuralTtsAudio(nextItem.text);
+        } catch (err) {
+          if (settings.soundEnabled) {
+            addLog(`TTS neural fallback ke browser: ${err?.message || 'error'}`, 'error');
+            await speakWithWebSpeechFallback(nextItem.text);
+          }
+        } finally {
           isSpeaking = false;
+          lastSpokenAt = Date.now();
+          if (settings.soundEnabled && speechQueue.length > 0) {
+            const waitMs = speechQueue[0]?.priority ? 150 : Math.max(0, Number(settings.cooldownSec) || 0) * 1000;
+            cooldownTimer = setTimeout(() => {
+              cooldownTimer = null;
+              processSpeechQueue();
+            }, waitMs);
+          }
         }
       }
 
@@ -1949,6 +2342,15 @@
           clearTimeout(cooldownTimer);
           cooldownTimer = null;
         }
+        if (activeTtsAbort) {
+          try { activeTtsAbort.abort(); } catch (_) {}
+          activeTtsAbort = null;
+        }
+        try {
+          el.ttsAudio.pause();
+          el.ttsAudio.currentTime = 0;
+        } catch (_) {}
+        revokeActiveTtsUrl();
         isSpeaking = false;
         try {
           if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -2425,17 +2827,21 @@
             node.style.setProperty('--spin', `${Math.round(-30 + Math.random() * 60)}deg`);
             el.fxOverlay.appendChild(node);
           }
-        } else if (type === 'confetti') {
-          const colors = ['#facc15', '#fb7185', '#22d3ee', '#c084fc', '#34d399', '#fb923c'];
-          for (let i = 0; i < 32; i++) {
+        } else if (type === 'confetti' || type === 'club-confetti') {
+          const isClub = type === 'club-confetti';
+          const count = isClub ? 44 : 32;
+          const colors = isClub
+            ? ['#facc15', '#fef08a', '#22d3ee', '#c084fc', '#fb7185', '#34d399', '#fb923c']
+            : ['#facc15', '#fb7185', '#22d3ee', '#c084fc', '#34d399', '#fb923c'];
+          for (let i = 0; i < count; i++) {
             const piece = document.createElement('span');
             piece.className = 'fx-confetti';
             piece.style.left = `${Math.random() * 98}%`;
             piece.style.background = colors[i % colors.length];
-            piece.style.animationDelay = `${Math.random() * 0.85}s`;
+            piece.style.animationDelay = `${Math.random() * (isClub ? 0.65 : 0.85)}s`;
             piece.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
-            piece.style.setProperty('--drift-x', `${Math.round(-70 + Math.random() * 140)}px`);
-            piece.style.setProperty('--spin', `${Math.round(300 + Math.random() * 480)}deg`);
+            piece.style.setProperty('--drift-x', `${Math.round(-75 + Math.random() * 150)}px`);
+            piece.style.setProperty('--spin', `${Math.round(300 + Math.random() * 520)}deg`);
             el.fxOverlay.appendChild(piece);
           }
         }
@@ -2501,13 +2907,13 @@
           spawnAccessory(effect.accessory);
         }
 
-        // Banner / toast jelas: [Ikon/Emoji Gift] + "Nama Gift" + "dari @Pengirim"
+        // Banner notifikasi besar: "[Ikon] @Nama kirim Mawar → Loncat!"
         const cleanSender = String(senderName || 'Penonton').replace(/^@+/, '');
         const countSuffix = repeatCount > 1 ? ` x${repeatCount}` : '';
         el.giftPopup.className = `gift-popup ${effect.accentClass}`;
         el.giftPopupIcon.textContent = effect.emoji;
-        el.giftPopupName.textContent = `${displayGiftName}${countSuffix}`;
-        el.giftPopupSender.textContent = `dari @${cleanSender}`;
+        el.giftPopupName.textContent = `${effect.emoji} @${cleanSender} kirim ${effect.label} → ${effect.actionShort}`;
+        el.giftPopupSender.textContent = `${displayGiftName}${countSuffix} • Efek aktif di layar`;
 
         void el.giftPopup.offsetWidth;
         el.giftPopup.classList.add('visible');
@@ -2522,6 +2928,49 @@
         }, effect.durationMs);
 
         playGiftAudio(effect.key);
+
+        if (settings.giftVoiceEnabled && settings.soundEnabled) {
+          const giftVoiceText = repeatCount > 1
+            ? `Wah, makasih banyak kak ${cleanSender} sudah kirim ${repeatCount} ${effect.label}!`
+            : `Wah, makasih banyak kak ${cleanSender} sudah kirim ${effect.label}!`;
+          enqueueSpeechText(giftVoiceText, false);
+        }
+      }
+
+      // Efek spesial VIP "GABUNG CLUB" (bingkai emas/neon 3 detik + confetti + banner VIP + suara khusus)
+      function triggerClubJoinEffect(name, eventType = 'club') {
+        const cleanName = String(name || 'Teman').replace(/^@+/, '').trim().slice(0, 40) || 'Teman';
+
+        el.clubBorderOverlay.classList.remove('active');
+        void el.clubBorderOverlay.offsetWidth;
+        el.clubBorderOverlay.classList.add('active');
+
+        spawnParticles('club-confetti');
+
+        el.clubBannerTitle.textContent = `🎉 SELAMAT DATANG DI CLUB, @${cleanName}!`;
+        const subMap = {
+          subscribe: 'Terima kasih sudah berlangganan & gabung keluarga kita!',
+          super_fan: 'Terima kasih sudah jadi Super Fan di keluarga kita!',
+          follow: 'Terima kasih sudah follow & gabung di keluarga kita!',
+          share: 'Terima kasih sudah berbagi live & gabung keluarga kita!',
+          fan_club: 'Selamat bergabung di Fan Club keluarga kita!',
+          test: 'Mode Tes VIP — Efek & suara siap dipakai live!'
+        };
+        el.clubBannerSub.textContent = subMap[eventType] || 'Terima kasih sudah bergabung di keluarga kita!';
+
+        el.clubBanner.classList.add('visible');
+
+        clearTimeout(clubTimer);
+        clubTimer = setTimeout(() => {
+          el.clubBorderOverlay.classList.remove('active');
+          el.clubBanner.classList.remove('visible');
+          el.fxOverlay.textContent = '';
+        }, 3200);
+
+        playClubFanfare();
+
+        const vipGreeting = `Wah, terima kasih banyak kak ${cleanName} sudah gabung club! Selamat datang di keluarga kita ya!`;
+        enqueueSpeechText(vipGreeting, true);
       }
 
       // =========================
@@ -2591,6 +3040,13 @@
         enqueueGreeting(name);
       });
 
+      socket.on('club_join', (data) => {
+        const name = String(data?.name || data?.uniqueId || 'Member VIP');
+        const eventType = String(data?.eventType || 'club');
+        addLog(`🎉 Gabung Club: @${name.replace(/^@+/, '')} (${eventType})${data?.isTest ? ' (Tes)' : ''}`, 'club');
+        triggerClubJoinEffect(name, eventType);
+      });
+
       socket.on('gift-received', (data) => {
         const sender = String(data?.uniqueId && data.uniqueId !== 'test_user' ? data.uniqueId : (data?.sender || 'Penonton'));
         const giftName = String(data?.giftName || 'Gift');
@@ -2603,19 +3059,23 @@
             : effect.key === 'donut' || effect.key === 'crown'
             ? 'donut'
             : 'status';
-          addLog(`${effect.emoji} ${giftName} dari @${sender.replace(/^@+/, '')} x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`, logType);
+          addLog(`${effect.emoji} @${sender.replace(/^@+/, '')} kirim ${giftName} → ${effect.actionShort} x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`, logType);
           triggerGiftEffect(effect, giftName, sender, repeatCount);
         } else {
           // Gift lain tetap tampil notifikasi banner netral
-          addLog(`Gift ${giftName} dari @${sender.replace(/^@+/, '')} x${repeatCount}`, '');
+          const cleanSender = sender.replace(/^@+/, '');
+          addLog(`Gift @${cleanSender} kirim ${giftName} x${repeatCount}`, '');
           el.giftPopup.className = 'gift-popup';
           el.giftPopupIcon.textContent = '🎁';
-          el.giftPopupName.textContent = repeatCount > 1 ? `${giftName} x${repeatCount}` : giftName;
-          el.giftPopupSender.textContent = `dari @${sender.replace(/^@+/, '')}`;
+          el.giftPopupName.textContent = `🎁 @${cleanSender} kirim ${giftName}`;
+          el.giftPopupSender.textContent = repeatCount > 1 ? `x${repeatCount} • Terima kasih!` : 'Terima kasih gift-nya!';
           void el.giftPopup.offsetWidth;
           el.giftPopup.classList.add('visible');
           clearTimeout(popupTimer);
           popupTimer = setTimeout(() => el.giftPopup.classList.remove('visible'), 2500);
+          if (settings.giftVoiceEnabled && settings.soundEnabled) {
+            enqueueSpeechText(`Makasih banyak kak ${cleanSender} sudah kirim ${giftName}!`, false);
+          }
         }
       });
 
@@ -2800,10 +3260,15 @@
         socket.emit('stop-live');
       });
 
-      // Tombol Tes Sapaan & 9 Gift Sinkron
+      // Tombol Tes Sapaan, Gabung Club & 9 Gift Sinkron
       el.testGreetingBtn.addEventListener('click', () => {
         unlockBrowserAudio();
         socket.emit('test-member', { name: 'Rina' });
+      });
+
+      el.testClubJoinBtn.addEventListener('click', () => {
+        unlockBrowserAudio();
+        socket.emit('test-club-join', { name: 'Rina' });
       });
 
       const TEST_SENDERS = ['Andi', 'Dina', 'Raka', 'Siti', 'Bima', 'Nadia'];
@@ -2817,7 +3282,26 @@
         });
       });
 
-      // Pengaturan TTS Natural
+      // Pengaturan Neural TTS & Cadangan Web Speech
+      el.ttsVoiceSelect.addEventListener('change', () => {
+        settings.ttsVoice = el.ttsVoiceSelect.value === 'id-ID-ArdiNeural'
+          ? 'id-ID-ArdiNeural'
+          : 'id-ID-GadisNeural';
+        saveSettings();
+        addLog(`Suara utama: ${settings.ttsVoice === 'id-ID-ArdiNeural' ? 'Ardi (Laki-laki Santai)' : 'Gadis (Perempuan Ramah)'}`, 'status');
+      });
+
+      el.giftVoiceToggle.addEventListener('change', () => {
+        settings.giftVoiceEnabled = el.giftVoiceToggle.checked;
+        saveSettings();
+      });
+
+      el.showLegendToggle.addEventListener('change', () => {
+        settings.showGiftLegend = el.showLegendToggle.checked;
+        el.giftLegend.classList.toggle('hidden-legend', !settings.showGiftLegend);
+        saveSettings();
+      });
+
       el.voiceSelect.addEventListener('change', () => {
         settings.voiceURI = el.voiceSelect.value;
         saveSettings();
@@ -2876,6 +3360,7 @@
         settings.sfxVolume = val;
         el.volumeVal.textContent = `${val}%`;
         if (currentGiftAudio) currentGiftAudio.volume = val / 100;
+        if (el.ttsAudio) el.ttsAudio.volume = val / 100;
         saveSettings();
       });
 
@@ -2889,9 +3374,13 @@
       // RESTORE STATE AWAL
       // =========================
       el.usernameInput.value = settings.username || '';
+      el.ttsVoiceSelect.value = settings.ttsVoice === 'id-ID-ArdiNeural' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural';
+      el.giftVoiceToggle.checked = settings.giftVoiceEnabled !== false;
+      el.showLegendToggle.checked = settings.showGiftLegend !== false;
+      el.giftLegend.classList.toggle('hidden-legend', settings.showGiftLegend === false);
       el.randomGreetingToggle.checked = settings.randomGreeting !== false;
       el.greetingTemplate.value = settings.greetingTemplate || defaultSettings.greetingTemplate;
-      el.cooldownInput.value = String(settings.cooldownSec ?? 3);
+      el.cooldownInput.value = String(settings.cooldownSec ?? 2);
       el.volumeSlider.value = String(settings.sfxVolume ?? 85);
       el.volumeVal.textContent = `${el.volumeSlider.value}%`;
 
@@ -2905,7 +3394,7 @@
       if (settings.cameraEnabled) startCamera();
       else if (settings.bgRemoveEnabled) el.bgModelStatus.textContent = 'Menunggu Kamera';
 
-      addLog('Aplikasi siap! Coba 9 tombol tes gift atau aktifkan Hapus Background.', 'status');
+      addLog('Aplikasi siap! Suara Neural (Gadis/Ardi), Legend Gift 9:16, & Efek Gabung Club aktif.', 'status');
     })();
   </script>
 </body>
