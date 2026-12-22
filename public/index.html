@@ -96,7 +96,7 @@
       display: block;
     }
 
-    /* LAYER 2 (NORMAL VIDEO): Saat Hapus Background OFF */
+    /* LAYER 2A (VIDEO NORMAL): Saat Hapus Background OFF */
     .video-anim-layer {
       position: absolute;
       inset: 0;
@@ -106,6 +106,35 @@
       transform-origin: center center;
       will-change: transform, filter;
       pointer-events: none;
+    }
+
+    /* LAYER 2B (DEFAULT): Video Gift Hantu di BELAKANG Badan (z-index: 2)
+       Saat mode "Overlay di Depan Badan" dipilih -> z-index: 4 */
+    #giftVideo {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: transparent;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    #giftVideo.behind-person {
+      z-index: 2;
+    }
+
+    #giftVideo.front-overlay {
+      z-index: 4;
+    }
+
+    #giftVideo.playing {
+      opacity: 1;
+      visibility: visible;
     }
 
     #cameraVideo {
@@ -124,7 +153,7 @@
       background: transparent;
     }
 
-    /* LAYER 3 (ATAS): Potongan Badan Orang (transparan) — HANYA layer ini yang kena animasi gift */
+    /* LAYER 3 (ATAS): Potongan Badan Orang (transparan) — selalu di depan video hantu default */
     #personCanvas {
       position: absolute;
       inset: 0;
@@ -147,7 +176,7 @@
     .camera-placeholder {
       position: absolute;
       inset: 0;
-      z-index: 4;
+      z-index: 5;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -235,6 +264,11 @@
     .gift-glow.donut {
       box-shadow: inset 0 0 80px rgba(251, 191, 36, 0.68);
       animation: glowPulse 4.6s ease-out forwards;
+    }
+
+    .gift-glow.horror {
+      box-shadow: inset 0 0 95px rgba(220, 38, 38, 0.72), inset 0 0 42px rgba(88, 28, 135, 0.65);
+      animation: warmPulse 3.6s ease-in-out forwards;
     }
 
     @keyframes glowPulse {
@@ -423,7 +457,7 @@
       position: absolute;
       top: calc(var(--safe-top) + 14px);
       left: 12px;
-      z-index: 20;
+      z-index: 12;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -536,28 +570,28 @@
     }
 
     /* =========================
-       POJOK KANAN ATAS: KETERANGAN GIFT & AKSI (NEON UNGU/BIRU)
+       POJOK KANAN ATAS: KETERANGAN GIFT & AKSI (HOROR — NEON)
        TETAP TAMPIL SAAT MODE BERSIH AKTIF!
        ========================= */
     .gift-legend {
       position: absolute;
       top: calc(var(--safe-top) + 12px);
       right: 10px;
-      z-index: 19;
+      z-index: 11;
       width: max-content;
       max-width: 58vw;
-      padding: 7px 9px;
+      padding: 7px 10px;
       border-radius: 12px;
       background:
-        linear-gradient(155deg, rgba(16, 14, 34, 0.8), rgba(13, 18, 36, 0.8)) padding-box,
-        linear-gradient(135deg, #22d3ee, #818cf8, #c084fc) border-box;
+        linear-gradient(155deg, rgba(16, 10, 26, 0.84), rgba(24, 10, 22, 0.84)) padding-box,
+        linear-gradient(135deg, #f43f5e, #a855f7, #22d3ee) border-box;
       border: 1.5px solid transparent;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       box-shadow:
-        0 0 18px rgba(168, 85, 247, 0.32),
-        0 0 8px rgba(34, 211, 238, 0.25),
-        0 10px 26px rgba(0, 0, 0, 0.48);
+        0 0 18px rgba(225, 29, 72, 0.28),
+        0 0 12px rgba(168, 85, 247, 0.28),
+        0 10px 26px rgba(0, 0, 0, 0.52);
       pointer-events: none;
       transition: opacity 0.25s ease;
     }
@@ -571,7 +605,7 @@
       font-size: 8.6px;
       font-weight: 800;
       letter-spacing: 0.03em;
-      color: #e4e4f7;
+      color: #fecdd3;
       margin-bottom: 4px;
       display: flex;
       align-items: center;
@@ -584,9 +618,9 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      font-size: 8.8px;
+      font-size: 9px;
       font-weight: 600;
-      line-height: 1.24;
+      line-height: 1.25;
       color: rgba(255, 255, 255, 0.96);
     }
 
@@ -601,7 +635,7 @@
       position: absolute;
       left: 12px;
       bottom: calc(var(--safe-bottom) + 148px);
-      z-index: 18;
+      z-index: 10;
       max-width: calc(100% - 92px);
       min-width: 215px;
       padding: 10px 14px 10px 11px;
@@ -674,7 +708,7 @@
     .club-border-overlay {
       position: absolute;
       inset: 0;
-      z-index: 15;
+      z-index: 9;
       pointer-events: none;
       opacity: 0;
       box-shadow:
@@ -770,7 +804,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 20;
+      z-index: 12;
       padding: 8px 12px calc(var(--safe-bottom) + 10px);
       display: flex;
       flex-direction: column;
@@ -1197,23 +1231,134 @@
     .log-item.error { border-left-color: var(--danger); color: #fecaca; }
 
     .helper-note { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
-    .drawer-scroll::-webkit-scrollbar, .log-list::-webkit-scrollbar { width: 4px; }
-    .drawer-scroll::-webkit-scrollbar-thumb, .log-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+    /* =========================
+       SLOT UPLOAD VIDEO GIFT HANTU CUSTOM
+       ========================= */
+    .role-toggle.active-horror {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(159, 18, 57, 0.25);
+    }
+    .role-toggle.active-horror .role-state {
+      background: #f43f5e;
+      color: #fff;
+    }
+
+    .video-slots-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .video-slot-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .video-slot-card.has-video {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(48, 12, 26, 0.34);
+    }
+
+    .video-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .video-slot-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .video-slot-status {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      text-align: right;
+    }
+
+    .video-slot-status.ready {
+      color: #fda4af;
+      font-weight: 600;
+    }
+
+    .video-slot-controls {
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .video-pick-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(192, 132, 252, 0.5);
+      background: rgba(168, 85, 247, 0.22);
+      color: #f3e8ff;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .video-pick-label input[type="file"] {
+      display: none;
+    }
+
+    .video-mode-select {
+      width: 100%;
+      padding: 5px 6px !important;
+      border-radius: 7px !important;
+      font-size: 10.5px !important;
+    }
+
+    .video-slot-btn {
+      padding: 5px 7px;
+      font-size: 10.5px;
+      border-radius: 7px;
+    }
+
+    .video-slots-list::-webkit-scrollbar, .drawer-scroll::-webkit-scrollbar, .log-list::-webkit-scrollbar { width: 4px; }
+    .video-slots-list::-webkit-scrollbar-thumb, .drawer-scroll::-webkit-scrollbar-thumb, .log-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <div class="stage-frame">
 
-      <!-- LAYER 1 (BAWAH): Background Custom — SELALU DIAM -->
+      <!-- LAYER 1 (BAWAH): Background Studio Gaming Neon — SELALU DIAM -->
       <canvas id="bgCanvas" width="720" height="1280"></canvas>
 
-      <!-- LAYER 2 (VIDEO NORMAL): Saat Hapus Background OFF -->
+      <!-- LAYER 2A (VIDEO NORMAL): Saat Hapus Background OFF -->
       <div id="videoAnimLayer" class="video-anim-layer">
         <video id="cameraVideo" autoplay playsinline muted></video>
       </div>
 
-      <!-- LAYER 3 (ATAS): Potongan Badan Orang Transparan — HANYA layer ini yang bergerak -->
+      <!-- LAYER 2B (DEFAULT z-index: 2): Video Gift Hantu di BELAKANG Badan
+           Mode opsional "Overlay di Depan Badan" otomatis naik ke z-index: 4 -->
+      <video id="giftVideo" class="behind-person" playsinline webkit-playsinline preload="auto"></video>
+
+      <!-- LAYER 3 (ATAS): Potongan Badan Orang Transparan (tetap jelas di depan video hantu) -->
       <canvas id="personCanvas" width="720" height="1280"></canvas>
 
       <!-- Placeholder saat kamera belum menyala -->
@@ -1258,27 +1403,27 @@
         </button>
       </div>
 
-      <!-- POJOK KANAN ATAS: KETERANGAN GIFT & AKSI (NEON UNGU/BIRU, TETAP TAMPIL DI MODE BERSIH) -->
+      <!-- POJOK KANAN ATAS: KETERANGAN GIFT & AKSI (TEMA HOROR, TETAP TAMPIL DI MODE BERSIH) -->
       <aside id="giftLegend" class="gift-legend" aria-label="Keterangan Gift dan Aksi">
-        <div class="gift-legend-title">⭐ KETERANGAN GIFT &amp; AKSI</div>
+        <div class="gift-legend-title">👻 KETERANGAN GIFT &amp; AKSI</div>
         <ul class="gift-legend-list">
-          <li>🌹 Mawar = Mengecil &amp; Loncat</li>
-          <li>🍩 Donat = Gendut Lucu</li>
-          <li>☕ Kopi = Getar Kencang</li>
-          <li>💗 Hati = Mantul + Love</li>
-          <li>👑 Mahkota = Zoom Gagah + Confetti</li>
-          <li>🚀 Roket = Terlempar Cepat</li>
-          <li>🍦 Es Krim = Gepeng/Mencair</li>
-          <li>🌟 Club = Efek Emas VIP</li>
+          <li>🌹 Mawar = Keluar Hantu</li>
+          <li>🍩 Donat = Keluar Hantu</li>
+          <li>☕ Kopi = Keluar Hantu</li>
+          <li>💗 Hati = Keluar Hantu</li>
+          <li>👑 Mahkota = Keluar Hantu</li>
+          <li>🚀 Roket = Keluar Hantu</li>
+          <li>🍦 Es Krim = Keluar Hantu</li>
+          <li>🎉 Club = Keluar Hantu</li>
         </ul>
       </aside>
 
       <!-- BANNER NOTIFIKASI GIFT (BAWAH, DI ATAS TOMBOL KONTROL — TETAP TAMPIL DI MODE BERSIH) -->
       <div id="giftPopup" class="gift-popup" role="status" aria-live="polite">
-        <div id="giftPopupIcon" class="gift-popup-icon">🎉</div>
+        <div id="giftPopupIcon" class="gift-popup-icon">👻</div>
         <div class="gift-popup-body">
-          <div id="giftPopupName" class="gift-popup-name">@Ahmad mengirim Mawar!</div>
-          <div id="giftPopupSender" class="gift-popup-sender">(Mengecil &amp; Loncat)</div>
+          <div id="giftPopupName" class="gift-popup-name">@Ahmad mengirim Mawar! • Hantu Muncul!</div>
+          <div id="giftPopupSender" class="gift-popup-sender">(Menunggu gift masuk)</div>
         </div>
       </div>
 
@@ -1592,7 +1737,29 @@
             </div>
           </div>
 
-          <!-- 7. Efek Suara Gift Custom (Lokal) -->
+          <!-- 7. Pengaturan Video Gift Custom (Horor / Belakang Badan) -->
+          <div id="videoGiftCard" class="card">
+            <div class="card-header">
+              <span class="card-title">👻 Pengaturan Video Gift Custom</span>
+              <span id="videoQueueBadge" class="drawer-sub">Antrean: 0</span>
+            </div>
+            <button id="toggleGiftVideoAudioBtn" type="button" class="role-toggle" style="width:100%;">
+              <div class="role-row">
+                <span class="role-label">Suara Video Gift</span>
+                <span id="giftVideoAudioStateBadge" class="role-state">OFF</span>
+              </div>
+              <span class="role-hint">OFF = Bisu (muted) agar tidak bentrok dengan sapaan TTS • ON = Pakai suara asli video horor</span>
+            </button>
+            <div class="row">
+              <div class="helper-note" style="flex:1;">
+                Default: <strong>Belakang Badan</strong> (z-index: 2 di belakang #personCanvas). Video diputar antre satu per satu sampai selesai lalu kembali mulus ke Studio Gaming Neon.
+              </div>
+              <button id="stopGiftVideoBtn" type="button" class="btn btn-sm btn-danger" style="flex-shrink:0;">Stop Video</button>
+            </div>
+            <div id="videoSlotsContainer" class="video-slots-list"></div>
+          </div>
+
+          <!-- 8. Efek Suara Gift Custom (Lokal) -->
           <div class="card">
             <div class="card-header">
               <span class="card-title">Efek Suara Gift Custom (Lokal)</span>
@@ -1777,6 +1944,28 @@
 
       const ALL_ANIM_CLASSES = Object.values(GIFT_EFFECTS).map((g) => g.animClass);
 
+      const GIFT_VIDEO_SLOTS = [
+        { key: 'rose', label: 'Mawar', emoji: '🌹', testName: 'Rose', keywords: ['rose', 'mawar'] },
+        { key: 'donut', label: 'Donat', emoji: '🍩', testName: 'Doughnut', keywords: ['doughnut', 'donut', 'donat'] },
+        { key: 'coffee', label: 'Kopi', emoji: '☕', testName: 'Coffee', keywords: ['coffee', 'kopi', 'tea', 'teh', 'latte', 'espresso', 'matcha', 'cappuccino'] },
+        { key: 'heart', label: 'Hati', emoji: '💗', testName: 'Finger Heart', keywords: ['finger heart', 'heart', 'hati', 'love', 'cinta', 'saranghae'] },
+        { key: 'icecream', label: 'Es Krim', emoji: '🍦', testName: 'Ice Cream Cone', keywords: ['ice cream', 'es krim', 'cone', 'cake'] },
+        { key: 'panda', label: 'Panda', emoji: '🐼', testName: 'Panda', keywords: ['panda'] },
+        { key: 'cap', label: 'Topi', emoji: '🧢', testName: 'Cap', keywords: ['cap', 'topi', 'hat', 'beanie'] },
+        { key: 'glasses', label: 'Kacamata', emoji: '🕶️', testName: 'Sunglasses', keywords: ['sunglasses', 'kacamata', 'glasses', 'shades'] },
+        { key: 'bouquet', label: 'Buket', emoji: '💐', testName: 'Bouquet', keywords: ['bouquet', 'buket', 'flower'] },
+        { key: 'kiss', label: 'Ciuman', emoji: '💋', testName: 'Kiss', keywords: ['kiss', 'ciuman', 'muach', 'hug', 'peluk', 'pelukan', 'lips', 'bibir'] },
+        { key: 'perfume', label: 'Parfum', emoji: '🧴', testName: 'Perfume', keywords: ['perfume', 'parfum'] },
+        { key: 'crown', label: 'Mahkota', emoji: '👑', testName: 'Crown', keywords: ['crown', 'mahkota', 'king', 'queen', 'castle'] },
+        { key: 'rocket', label: 'Roket', emoji: '🚀', testName: 'Rocket', keywords: ['rocket', 'roket', 'plane', 'pesawat', 'jet', 'spaceship', 'missile'] },
+        { key: 'whale', label: 'Paus', emoji: '🐋', testName: 'Whale', keywords: ['whale', 'paus'] },
+        { key: 'lion', label: 'Singa', emoji: '🦁', testName: 'Lion', keywords: ['lion', 'singa'] },
+        { key: 'club', label: 'Gabung Club', emoji: '🎉', testName: 'Club', isClub: true, keywords: ['club', 'sub', 'fan club'] }
+      ];
+
+      const VIDEO_SLOT_MAP = Object.fromEntries(GIFT_VIDEO_SLOTS.map((s) => [s.key, s]));
+      const MAX_VIDEO_QUEUE = 12;
+
       const defaultSettings = {
         soundEnabled: true,
         cameraEnabled: false,
@@ -1796,15 +1985,21 @@
         greetingTemplate: 'Hai kak {nama}, selamat datang ya!',
         cooldownSec: 2,
         sfxVolume: 85,
-        cleanMode: false
+        cleanMode: false,
+        giftVideoSoundEnabled: false,
+        giftVideoModes: {}
       };
 
       let settings = loadSettings();
+      if (!settings.giftVideoModes || typeof settings.giftVideoModes !== 'object') {
+        settings.giftVideoModes = {};
+      }
 
       const el = {
         bgCanvas: document.getElementById('bgCanvas'),
         videoAnimLayer: document.getElementById('videoAnimLayer'),
         cameraVideo: document.getElementById('cameraVideo'),
+        giftVideo: document.getElementById('giftVideo'),
         personCanvas: document.getElementById('personCanvas'),
         cameraPlaceholder: document.getElementById('cameraPlaceholder'),
         placeholderSub: document.getElementById('placeholderSub'),
@@ -1887,6 +2082,12 @@
         bgFeatherSlider: document.getElementById('bgFeatherSlider'),
         bgFeatherVal: document.getElementById('bgFeatherVal'),
         resetBgFeatherBtn: document.getElementById('resetBgFeatherBtn'),
+        videoGiftCard: document.getElementById('videoGiftCard'),
+        videoQueueBadge: document.getElementById('videoQueueBadge'),
+        toggleGiftVideoAudioBtn: document.getElementById('toggleGiftVideoAudioBtn'),
+        giftVideoAudioStateBadge: document.getElementById('giftVideoAudioStateBadge'),
+        stopGiftVideoBtn: document.getElementById('stopGiftVideoBtn'),
+        videoSlotsContainer: document.getElementById('videoSlotsContainer'),
         roseAudioInput: document.getElementById('roseAudioInput'),
         roseAudioStatus: document.getElementById('roseAudioStatus'),
         clearRoseAudioBtn: document.getElementById('clearRoseAudioBtn'),
@@ -1918,6 +2119,13 @@
       let ttsUnlocked = false;
       let connectedClients = 1;
       const miniEntries = [];
+
+      // State Video Gift Hantu Custom (URL.createObjectURL + Antrean)
+      const giftVideoFiles = {}; // { [slotKey]: { url, name } }
+      let giftVideoQueue = [];
+      let isPlayingGiftVideo = false;
+      let giftVideoHideTimer = null;
+      let giftVideoSafetyTimer = null;
 
       // 2-Layer Canvas + MediaPipe Offscreen
       const bgCtx = el.bgCanvas.getContext('2d');
@@ -3241,29 +3449,344 @@
         return Object.values(GIFT_EFFECTS).find((ef) => ef.keywords.some((kw) => lower.includes(kw))) || null;
       }
 
-      function triggerGiftEffect(effect, displayGiftName, senderName, repeatCount = 1) {
+      function resolveVideoSlotKey(giftName, explicitKey, isClubEvent = false) {
+        if (isClubEvent) return 'club';
+        const lower = String(giftName || '').toLowerCase();
+        // Prioritaskan keyword spesifik (panda, kacamata, buket, parfum, paus, singa) dulu
+        const specificOrder = ['panda', 'glasses', 'bouquet', 'perfume', 'whale', 'lion', 'club'];
+        for (const key of specificOrder) {
+          const slot = VIDEO_SLOT_MAP[key];
+          if (slot && slot.keywords.some((kw) => lower.includes(kw))) return key;
+        }
+        if (explicitKey && VIDEO_SLOT_MAP[explicitKey]) return explicitKey;
+        for (const slot of GIFT_VIDEO_SLOTS) {
+          if (slot.keywords.some((kw) => lower.includes(kw))) return slot.key;
+        }
+        return null;
+      }
+
+      function getSlotMode(slotKey) {
+        return settings.giftVideoModes?.[slotKey] === 'front' ? 'front' : 'behind';
+      }
+
+      function updateVideoQueueBadge() {
+        const count = giftVideoQueue.length + (isPlayingGiftVideo ? 1 : 0);
+        if (el.videoQueueBadge) el.videoQueueBadge.textContent = `Antrean: ${count}`;
+      }
+
+      function syncGiftVideoAudioUI() {
+        const isOn = Boolean(settings.giftVideoSoundEnabled);
+        el.toggleGiftVideoAudioBtn.classList.toggle('active-horror', isOn);
+        el.giftVideoAudioStateBadge.textContent = isOn ? 'ON' : 'OFF';
+        if (el.giftVideo) {
+          el.giftVideo.muted = !isOn;
+          el.giftVideo.volume = Math.max(0, Math.min(1, settings.sfxVolume / 100));
+        }
+      }
+
+      function renderVideoSlotsUI() {
+        if (!el.videoSlotsContainer) return;
+        el.videoSlotsContainer.textContent = '';
+
+        GIFT_VIDEO_SLOTS.forEach((slot) => {
+          const fileEntry = giftVideoFiles[slot.key] || null;
+          const mode = getSlotMode(slot.key);
+
+          const card = document.createElement('div');
+          card.className = 'video-slot-card' + (fileEntry ? ' has-video' : '');
+
+          const top = document.createElement('div');
+          top.className = 'video-slot-top';
+
+          const title = document.createElement('span');
+          title.className = 'video-slot-title';
+          title.textContent = `${slot.emoji} ${slot.label}`;
+
+          const status = document.createElement('span');
+          status.className = 'video-slot-status' + (fileEntry ? ' ready' : '');
+          status.textContent = fileEntry ? fileEntry.name : 'Belum ada video';
+          status.title = fileEntry ? fileEntry.name : 'Belum ada video';
+
+          top.appendChild(title);
+          top.appendChild(status);
+
+          const controls = document.createElement('div');
+          controls.className = 'video-slot-controls';
+
+          const pickLabel = document.createElement('label');
+          pickLabel.className = 'video-pick-label';
+          pickLabel.textContent = 'Pilih Video';
+
+          const fileInput = document.createElement('input');
+          fileInput.type = 'file';
+          fileInput.accept = 'video/*';
+          fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (giftVideoFiles[slot.key]?.url) {
+              try { URL.revokeObjectURL(giftVideoFiles[slot.key].url); } catch (_) {}
+            }
+            const url = URL.createObjectURL(file);
+            giftVideoFiles[slot.key] = { url, name: file.name };
+            addLog(`Video hantu ${slot.label} dimuat: ${file.name} (${getSlotMode(slot.key) === 'front' ? 'Depan Overlay' : 'Belakang Badan'})`, 'rose');
+            renderVideoSlotsUI();
+          });
+          pickLabel.appendChild(fileInput);
+
+          const modeSelect = document.createElement('select');
+          modeSelect.className = 'video-mode-select';
+          const optBehind = document.createElement('option');
+          optBehind.value = 'behind';
+          optBehind.textContent = 'Belakang Badan';
+          const optFront = document.createElement('option');
+          optFront.value = 'front';
+          optFront.textContent = 'Depan Overlay';
+          modeSelect.appendChild(optBehind);
+          modeSelect.appendChild(optFront);
+          modeSelect.value = mode;
+          modeSelect.addEventListener('change', () => {
+            settings.giftVideoModes[slot.key] = modeSelect.value === 'front' ? 'front' : 'behind';
+            saveSettings();
+            addLog(`Mode video ${slot.label}: ${settings.giftVideoModes[slot.key] === 'front' ? 'Depan Overlay (z:4)' : 'Belakang Badan (z:2)'}`, 'status');
+          });
+
+          const testBtn = document.createElement('button');
+          testBtn.type = 'button';
+          testBtn.className = 'btn video-slot-btn btn-active';
+          testBtn.textContent = 'Tes';
+          testBtn.addEventListener('click', () => {
+            unlockBrowserAudio();
+            if (slot.isClub) {
+              socket.emit('test-club-join', { name: 'Rina' });
+            } else if (GIFT_EFFECTS[slot.key]) {
+              socket.emit('test-gift', {
+                giftType: slot.key,
+                giftName: slot.testName,
+                sender: 'Ahmad'
+              });
+            } else {
+              const fallbackEffect = resolveGiftEffect(slot.testName, null);
+              addLog(
+                `${slot.emoji} @Ahmad mengirim ${slot.label} • Hantu Muncul! (Tes)`,
+                'rose',
+                '@Ahmad',
+                `mengirim ${slot.label} • Hantu Muncul!`
+              );
+              triggerGiftEffect(fallbackEffect, slot.testName, 'Ahmad', 1, slot.key);
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn video-slot-btn btn-danger';
+          delBtn.textContent = 'Hapus';
+          delBtn.disabled = !fileEntry;
+          delBtn.style.opacity = fileEntry ? '1' : '0.4';
+          delBtn.addEventListener('click', () => {
+            if (!giftVideoFiles[slot.key]) return;
+            const removedUrl = giftVideoFiles[slot.key].url;
+            delete giftVideoFiles[slot.key];
+            giftVideoQueue = giftVideoQueue.filter((item) => item.slotKey !== slot.key);
+            if (el.giftVideo.getAttribute('src') === removedUrl) {
+              stopCurrentGiftVideo(false);
+            }
+            try { URL.revokeObjectURL(removedUrl); } catch (_) {}
+            updateVideoQueueBadge();
+            renderVideoSlotsUI();
+            addLog(`Video hantu ${slot.label} dihapus.`, 'status');
+          });
+
+          controls.appendChild(pickLabel);
+          controls.appendChild(modeSelect);
+          controls.appendChild(testBtn);
+          controls.appendChild(delBtn);
+
+          card.appendChild(top);
+          card.appendChild(controls);
+          el.videoSlotsContainer.appendChild(card);
+        });
+      }
+
+      function stopCurrentGiftVideo(clearQueue = false) {
+        if (clearQueue) giftVideoQueue = [];
+        if (giftVideoSafetyTimer) { clearTimeout(giftVideoSafetyTimer); giftVideoSafetyTimer = null; }
+        if (giftVideoHideTimer) { clearTimeout(giftVideoHideTimer); giftVideoHideTimer = null; }
+
+        const v = el.giftVideo;
+        v.onended = null;
+        v.onerror = null;
+        v.onloadedmetadata = null;
+        v.classList.remove('playing');
+        try { v.pause(); v.currentTime = 0; } catch (_) {}
+        setTimeout(() => {
+          if (!isPlayingGiftVideo) {
+            try { v.removeAttribute('src'); v.load(); } catch (_) {}
+          }
+        }, 280);
+        isPlayingGiftVideo = false;
+        updateVideoQueueBadge();
+      }
+
+      function enqueueGiftVideo(slotKey, displayLabel, senderName) {
+        const fileEntry = slotKey ? giftVideoFiles[slotKey] : null;
+        if (!fileEntry || !fileEntry.url) return { queued: false, position: 0 };
+
+        if (giftVideoQueue.length >= MAX_VIDEO_QUEUE) {
+          giftVideoQueue.shift();
+        }
+        const mode = getSlotMode(slotKey);
+        giftVideoQueue.push({
+          slotKey,
+          url: fileEntry.url,
+          name: fileEntry.name,
+          mode,
+          displayLabel,
+          senderName
+        });
+        const position = giftVideoQueue.length + (isPlayingGiftVideo ? 1 : 0);
+        updateVideoQueueBadge();
+        processGiftVideoQueue();
+        return { queued: true, position, mode };
+      }
+
+      function processGiftVideoQueue() {
+        if (isPlayingGiftVideo || giftVideoQueue.length === 0) return;
+
+        const item = giftVideoQueue.shift();
+        if (!item) return;
+
+        const v = el.giftVideo;
+        isPlayingGiftVideo = true;
+        updateVideoQueueBadge();
+
+        if (giftVideoHideTimer) { clearTimeout(giftVideoHideTimer); giftVideoHideTimer = null; }
+        if (giftVideoSafetyTimer) { clearTimeout(giftVideoSafetyTimer); giftVideoSafetyTimer = null; }
+
+        // Atur layer: Belakang Badan (z-index: 2) atau Depan Overlay (z-index: 4)
+        v.classList.remove('behind-person', 'front-overlay');
+        v.classList.add(item.mode === 'front' ? 'front-overlay' : 'behind-person');
+
+        v.muted = !settings.giftVideoSoundEnabled;
+        v.volume = Math.max(0, Math.min(1, settings.sfxVolume / 100));
+        v.loop = false;
+
+        let finished = false;
+        const finishPlayback = (reason) => {
+          if (finished) return;
+          finished = true;
+          if (giftVideoSafetyTimer) { clearTimeout(giftVideoSafetyTimer); giftVideoSafetyTimer = null; }
+          v.onended = null;
+          v.onerror = null;
+          v.onloadedmetadata = null;
+
+          v.classList.remove('playing');
+          try { v.pause(); } catch (_) {}
+
+          if (reason === 'error') {
+            addLog(`Gagal memutar video hantu ${item.displayLabel}.`, 'error');
+          }
+
+          // Jeda fade halus sebelum balik ke Studio Gaming Neon atau lanjut video antrean berikutnya
+          giftVideoHideTimer = setTimeout(() => {
+            isPlayingGiftVideo = false;
+            updateVideoQueueBadge();
+            if (giftVideoQueue.length > 0) {
+              processGiftVideoQueue();
+            } else {
+              try { v.removeAttribute('src'); v.load(); } catch (_) {}
+            }
+          }, 290);
+        };
+
+        v.onended = () => finishPlayback('ended');
+        v.onerror = () => finishPlayback('error');
+        v.onloadedmetadata = () => {
+          if (Number.isFinite(v.duration) && v.duration > 0) {
+            if (giftVideoSafetyTimer) clearTimeout(giftVideoSafetyTimer);
+            giftVideoSafetyTimer = setTimeout(() => finishPlayback('timeout'), Math.min(90000, Math.ceil((v.duration + 2) * 1000)));
+          }
+        };
+
+        // Safety timer awal jika metadata gagal terbaca
+        giftVideoSafetyTimer = setTimeout(() => finishPlayback('timeout'), 60000);
+
+        v.src = item.url;
+        v.currentTime = 0;
+
+        // Tampilkan smooth fade-in
+        requestAnimationFrame(() => {
+          v.classList.add('playing');
+        });
+
+        // Efek glow horor tipis di pinggir layar saat video hantu muncul
+        el.giftGlow.className = 'gift-glow';
+        void el.giftGlow.offsetWidth;
+        el.giftGlow.classList.add('horror');
+
+        const playPromise = v.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err) => {
+            // Jika browser memblokir autoplay bersuara, ulang otomatis mode muted agar video tetap tampil
+            if (!v.muted) {
+              v.muted = true;
+              addLog(`Autoplay bersuara diblokir browser — memutar video ${item.displayLabel} tanpa suara.`, 'status');
+              const retry = v.play();
+              if (retry && typeof retry.catch === 'function') {
+                retry.catch(() => finishPlayback('error'));
+              }
+            } else {
+              addLog(`Gagal memutar video ${item.displayLabel}: ${err?.message || 'autoplay ditolak'}`, 'error');
+              finishPlayback('error');
+            }
+          });
+        }
+
+        addLog(
+          `👻 Memutar video hantu ${item.displayLabel} (${item.mode === 'front' ? 'Depan Overlay' : 'Belakang Badan'}) untuk @${item.senderName}`,
+          'rose'
+        );
+      }
+
+      function triggerGiftEffect(effect, displayGiftName, senderName, repeatCount = 1, explicitSlotKey = null) {
+        const cleanSender = String(senderName || 'Penonton').replace(/^@+/, '');
+        const slotKey = explicitSlotKey || resolveVideoSlotKey(displayGiftName, effect?.key, false);
+        const slotInfo = slotKey ? VIDEO_SLOT_MAP[slotKey] : null;
+        const label = slotInfo ? slotInfo.label : (effect ? effect.label : displayGiftName);
+        const videoResult = enqueueGiftVideo(slotKey, label, cleanSender);
+
         const usePersonCanvas = Boolean(settings.bgRemoveEnabled && mediaStream);
         const target = usePersonCanvas ? el.personCanvas : el.videoAnimLayer;
 
         el.personCanvas.classList.remove(...ALL_ANIM_CLASSES);
         el.videoAnimLayer.classList.remove(...ALL_ANIM_CLASSES);
-        el.giftGlow.className = 'gift-glow';
-        el.fxOverlay.textContent = '';
+        if (!videoResult.queued) {
+          el.giftGlow.className = 'gift-glow';
+          el.fxOverlay.textContent = '';
+        }
 
         void target.offsetWidth;
         void el.giftGlow.offsetWidth;
 
-        target.classList.add(effect.animClass);
-        if (effect.glowClass) el.giftGlow.classList.add(effect.glowClass);
-        if (effect.particles) spawnParticles(effect.particles);
-        if (effect.accessory) spawnAccessory(effect.accessory);
+        // Jika tidak ada video hantu yang diunggah, tetap jalankan animasi CSS bawaan
+        if (!videoResult.queued && effect) {
+          target.classList.add(effect.animClass);
+          if (effect.glowClass) el.giftGlow.classList.add(effect.glowClass);
+          if (effect.particles) spawnParticles(effect.particles);
+          if (effect.accessory) spawnAccessory(effect.accessory);
+        } else if (!videoResult.queued) {
+          el.giftGlow.classList.add('horror');
+        }
 
-        const cleanSender = String(senderName || 'Penonton').replace(/^@+/, '');
         const countText = repeatCount > 1 ? ` x${repeatCount}` : '';
-        el.giftPopup.className = `gift-popup ${effect.accentClass}`;
-        el.giftPopupIcon.textContent = '🎉';
-        el.giftPopupName.textContent = `@${cleanSender} mengirim ${effect.label}${countText}!`;
-        el.giftPopupSender.textContent = `(${effect.actionDesc})`;
+        el.giftPopup.className = `gift-popup ${effect?.accentClass || 'accent-rose'}`;
+        el.giftPopupIcon.textContent = '👻';
+        el.giftPopupName.textContent = `@${cleanSender} mengirim ${label}${countText}! • Hantu Muncul!`;
+        if (videoResult.queued) {
+          const posLabel = videoResult.position > 1 ? `Antrean #${videoResult.position} • ` : '';
+          el.giftPopupSender.textContent = `(${posLabel}${videoResult.mode === 'front' ? 'Overlay Depan Badan' : 'Di Belakang Badan'})`;
+        } else {
+          el.giftPopupSender.textContent = '(Upload video hantu di menu untuk slot ini)';
+        }
 
         void el.giftPopup.offsetWidth;
         el.giftPopup.classList.add('visible');
@@ -3273,19 +3796,27 @@
           el.giftPopup.classList.remove('visible');
           el.personCanvas.classList.remove(...ALL_ANIM_CLASSES);
           el.videoAnimLayer.classList.remove(...ALL_ANIM_CLASSES);
-          el.giftGlow.className = 'gift-glow';
-          el.fxOverlay.textContent = '';
-        }, Math.max(effect.durationMs, 3000));
+          if (!isPlayingGiftVideo) {
+            el.giftGlow.className = 'gift-glow';
+            el.fxOverlay.textContent = '';
+          }
+        }, Math.max(effect?.durationMs || 3200, 3400));
 
-        playGiftAudio(effect.key);
+        playGiftAudio(effect?.key || 'rose');
 
         if (settings.giftVoiceEnabled && settings.soundEnabled) {
-          enqueueSpeechText(effect.ttsLine(cleanSender, repeatCount), false);
+          const line = effect
+            ? effect.ttsLine(cleanSender, repeatCount)
+            : `Wah hati-hati kak ${cleanSender}, hantu muncul gara-gara ${label} nya!`;
+          enqueueSpeechText(line, false);
         }
       }
 
       function triggerClubJoinEffect(name, eventType = 'club') {
         const cleanName = String(name || 'Teman').replace(/^@+/, '').trim().slice(0, 40) || 'Teman';
+
+        // Cek apakah ada video hantu untuk slot "Gabung Club"
+        const videoResult = enqueueGiftVideo('club', 'Gabung Club', cleanName);
 
         el.clubBorderOverlay.classList.remove('active');
         void el.clubBorderOverlay.offsetWidth;
@@ -3293,14 +3824,14 @@
 
         spawnParticles('club-confetti');
 
-        el.clubBannerTitle.textContent = `🎉 SELAMAT DATANG DI CLUB, @${cleanName}!`;
+        el.clubBannerTitle.textContent = `👻 HANTU CLUB MUNCUL! @${cleanName}!`;
         const subMap = {
           subscribe: 'Terima kasih sudah berlangganan!',
           super_fan: 'Terima kasih sudah jadi Super Fan!',
           follow: 'Terima kasih sudah follow & gabung!',
           share: 'Terima kasih sudah berbagi live!',
           fan_club: 'Selamat bergabung di Fan Club kita!',
-          test: 'Mode Tes VIP — Efek Emas siap live!'
+          test: videoResult.queued ? 'Memutar video hantu Gabung Club!' : 'Mode Tes Club — Hantu siap muncul!'
         };
         el.clubBannerSub.textContent = subMap[eventType] || 'Terima kasih sudah bergabung di keluarga kita!';
         el.clubBanner.classList.add('visible');
@@ -3314,7 +3845,7 @@
 
         playClubFanfare();
 
-        const vipVoice = `Wah, selamat bergabung di club ya kak ${cleanName}! Makasih banyak sudah gabung di keluarga kita!`;
+        const vipVoice = `Wah, selamat bergabung di club ya kak ${cleanName}! Hati-hati hantunya keluar nih!`;
         enqueueSpeechText(vipVoice, true);
       }
 
@@ -3403,35 +3934,19 @@
         const sender = String(data?.uniqueId && data.uniqueId !== 'test_user' ? data.uniqueId : (data?.sender || 'Penonton')).replace(/^@+/, '');
         const giftName = String(data?.giftName || 'Gift');
         const repeatCount = Math.max(1, Number(data?.repeatCount) || 1);
+        const slotKey = resolveVideoSlotKey(giftName, data?.effectKey, false);
+        const slotInfo = slotKey ? VIDEO_SLOT_MAP[slotKey] : null;
         const effect = resolveGiftEffect(giftName, data?.effectKey);
+        const label = slotInfo ? slotInfo.label : (effect ? effect.label : giftName);
+        const emoji = slotInfo ? slotInfo.emoji : (effect ? effect.emoji : '👻');
 
-        if (effect) {
-          const logType = effect.key === 'rose' || effect.key === 'heart' || effect.key === 'kiss'
-            ? 'rose'
-            : effect.key === 'donut' || effect.key === 'crown'
-            ? 'donut'
-            : 'status';
-          addLog(
-            `${effect.emoji} @${sender} mengirim ${effect.label} (${effect.actionDesc}) x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`,
-            logType,
-            `@${sender}`,
-            `mengirim ${effect.label}`
-          );
-          triggerGiftEffect(effect, giftName, sender, repeatCount);
-        } else {
-          addLog(`🎁 @${sender} mengirim ${giftName} x${repeatCount}`, '', `@${sender}`, `mengirim ${giftName}`);
-          el.giftPopup.className = 'gift-popup';
-          el.giftPopupIcon.textContent = '🎁';
-          el.giftPopupName.textContent = `@${sender} mengirim ${giftName}!`;
-          el.giftPopupSender.textContent = repeatCount > 1 ? `(x${repeatCount} Gift)` : '(Terima kasih!)';
-          void el.giftPopup.offsetWidth;
-          el.giftPopup.classList.add('visible');
-          clearTimeout(popupTimer);
-          popupTimer = setTimeout(() => el.giftPopup.classList.remove('visible'), 3000);
-          if (settings.giftVoiceEnabled && settings.soundEnabled) {
-            enqueueSpeechText(`Makasih banyak kak ${sender} atas ${giftName} nya!`, false);
-          }
-        }
+        addLog(
+          `${emoji} @${sender} mengirim ${label} • Hantu Muncul! x${repeatCount}${data?.isTest ? ' (Tes)' : ''}`,
+          'rose',
+          `@${sender}`,
+          `mengirim ${label} • Hantu Muncul!`
+        );
+        triggerGiftEffect(effect, giftName, sender, repeatCount, slotKey);
       });
 
       // =========================
@@ -3750,12 +4265,27 @@
         el.donutAudioStatus.textContent = 'Belum ada file (memakai suara efek bawaan)';
       });
 
+      // Toggle suara bawaan video gift hantu & tombol stop video
+      el.toggleGiftVideoAudioBtn.addEventListener('click', () => {
+        unlockBrowserAudio();
+        settings.giftVideoSoundEnabled = !settings.giftVideoSoundEnabled;
+        saveSettings();
+        syncGiftVideoAudioUI();
+        addLog(`Suara Video Gift: ${settings.giftVideoSoundEnabled ? 'ON (Pakai suara video horor)' : 'OFF (Muted agar TTS jelas)'}`, 'status');
+      });
+
+      el.stopGiftVideoBtn.addEventListener('click', () => {
+        stopCurrentGiftVideo(true);
+        addLog('Video gift hantu & antrean dihentikan.', 'status');
+      });
+
       el.volumeSlider.addEventListener('input', () => {
         const val = Math.max(0, Math.min(100, Number(el.volumeSlider.value) || 0));
         settings.sfxVolume = val;
         el.volumeVal.textContent = `${val}%`;
         if (currentGiftAudio) currentGiftAudio.volume = val / 100;
         if (el.ttsAudio) el.ttsAudio.volume = val / 100;
+        if (el.giftVideo) el.giftVideo.volume = val / 100;
         saveSettings();
       });
 
@@ -3785,12 +4315,15 @@
       if (settings.bgPreset === 'custom' && !bgCustomImage) settings.bgPreset = 'neon';
 
       syncBgUI();
+      syncGiftVideoAudioUI();
+      renderVideoSlotsUI();
+      updateVideoQueueBadge();
       checkTtsServerHealth();
 
       if (settings.cameraEnabled) startCamera();
       else if (settings.bgRemoveEnabled) el.bgModelStatus.textContent = 'Menunggu Kamera';
 
-      addLog('Studio 9:16 siap! Suara Neural murni (/api/tts) aktif.', 'status');
+      addLog('Studio Horor 9:16 siap! Video Hantu Belakang Badan & Neural TTS aktif.', 'status');
     })();
   </script>
 </body>
