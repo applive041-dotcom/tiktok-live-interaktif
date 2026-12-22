@@ -38,8 +38,10 @@
     }
 
     html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #000;
       color: var(--text);
@@ -49,36 +51,24 @@
     }
 
     /* =========================
-       PANGGUNG 9:16 FULL SCREEN (2 LAYER CANVAS)
+       PANGGUNG FULL SCREEN 100% (TANPA BAR HITAM)
        ========================= */
     .app-shell {
-      position: relative;
-      width: 100%;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
       height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background:
-        radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.14), transparent 42%),
-        radial-gradient(circle at 84% 85%, rgba(34, 211, 238, 0.12), transparent 44%),
-        #040407;
+      background: #000;
       overflow: hidden;
     }
 
     .stage-frame {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      max-width: calc(100dvh * 9 / 16);
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
       background: #000;
       overflow: hidden;
-      box-shadow: 0 0 80px rgba(0, 0, 0, 0.94);
-    }
-
-    @media (max-width: 640px) {
-      .stage-frame {
-        max-width: 100%;
-      }
     }
 
     /* LAYER 1 (BAWAH): Background Custom — SELALU DIAM (tidak pernah ikut animasi gift) */
@@ -113,7 +103,7 @@
     #cameraVideo {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       background: #000;
       display: block;
       transform-origin: center center;
@@ -133,7 +123,7 @@
       z-index: 3;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       background: transparent;
       display: none;
       transform-origin: center center;
@@ -543,12 +533,13 @@
        ========================= */
     .gift-legend {
       position: absolute;
-      top: calc(var(--safe-top) + 14px);
-      right: 12px;
+      top: calc(var(--safe-top) + 12px);
+      right: 10px;
       z-index: 19;
-      width: 188px;
-      padding: 9px 10px;
-      border-radius: 13px;
+      width: max-content;
+      max-width: 58vw;
+      padding: 7px 9px;
+      border-radius: 12px;
       background:
         linear-gradient(155deg, rgba(16, 14, 34, 0.8), rgba(13, 18, 36, 0.8)) padding-box,
         linear-gradient(135deg, #22d3ee, #818cf8, #c084fc) border-box;
@@ -569,11 +560,11 @@
     }
 
     .gift-legend-title {
-      font-size: 9.2px;
+      font-size: 8.6px;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: #e4e4f7;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       display: flex;
       align-items: center;
       gap: 4px;
@@ -584,17 +575,15 @@
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 2.5px;
-      font-size: 9.6px;
+      gap: 2px;
+      font-size: 8.8px;
       font-weight: 600;
-      line-height: 1.28;
+      line-height: 1.24;
       color: rgba(255, 255, 255, 0.96);
     }
 
     .gift-legend-list li {
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     /* =========================
@@ -2721,10 +2710,11 @@
         const imgRatio = iw / ih;
         const canvasRatio = cw / ch;
         let baseW, baseH;
+        // Mode cover agar potongan badan penuh tanpa bar hitam
         if (imgRatio > canvasRatio) {
-          baseW = cw; baseH = cw / imgRatio;
-        } else {
           baseH = ch; baseW = ch * imgRatio;
+        } else {
+          baseW = cw; baseH = cw / imgRatio;
         }
 
         const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
@@ -3054,17 +3044,41 @@
       el.openDrawerBtn.addEventListener('click', () => openDrawer(false));
       el.collapseDrawerBtn.addEventListener('click', closeDrawer);
 
+      // Fullscreen otomatis saat Mode Bersih aktif (sembunyikan baterai, jam & navigasi HP)
+      function enterFullscreen() {
+        try {
+          const docEl = document.documentElement;
+          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+          if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+            const p = req.call(docEl, { navigationUI: 'hide' });
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function exitFullscreen() {
+        try {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+            const p = exit.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {}
+      }
+
       el.cleanModeBtn.addEventListener('click', () => {
         document.body.classList.add('clean-mode');
         closeDrawer();
         settings.cleanMode = true;
         saveSettings();
+        enterFullscreen();
       });
 
       el.restorePanelBtn.addEventListener('click', () => {
         document.body.classList.remove('clean-mode');
         settings.cleanMode = false;
         saveSettings();
+        exitFullscreen();
       });
 
       // Quick bottom buttons
