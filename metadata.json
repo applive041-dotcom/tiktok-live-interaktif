@@ -1,0 +1,6 @@
+{
+  "name": "TikTok Live Interaktif",
+  "description": "Asisten TikTok Live Interaktif dengan auto-sapa TTS, efek suara gift, kamera live 9:16, animasi real-time, dan sinkronisasi 2 HP via Socket.IO.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
