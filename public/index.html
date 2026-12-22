@@ -82,6 +82,14 @@
       background: #000;
       display: none;
       pointer-events: none;
+      filter: blur(2px);
+      transform: scale(1.03);
+      transform-origin: center center;
+    }
+
+    #bgCanvas.sharp {
+      filter: none;
+      transform: none;
     }
 
     #bgCanvas.active {
@@ -1129,9 +1137,9 @@
     }
     .preset-btn.active { border-color: rgba(192, 132, 252, 0.85); background: rgba(168, 85, 247, 0.22); }
     .preset-swatch { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.24); }
-    .swatch-neon { background: linear-gradient(90deg, #a855f7 0%, #1e1042 50%, #22d3ee 100%); }
-    .swatch-gaming { background: linear-gradient(135deg, #1e1b4b 0%, #991b1b 50%, #1d4ed8 100%); }
-    .swatch-stage { background: radial-gradient(circle at 50% 0%, #f59e0b 0%, #0f172a 60%, #020617 100%); }
+    .swatch-neon { background: linear-gradient(90deg, #c026d3 0%, #160c2e 48%, #06b6d4 100%); }
+    .swatch-gaming { background: linear-gradient(135deg, #0b0622 0%, #ec4899 48%, #06b6d4 100%); }
+    .swatch-stage { background: radial-gradient(circle at 50% 10%, #facc15 0%, #78350f 42%, #09090b 100%); }
     .swatch-green { background: #00b140; }
 
     .file-card {
@@ -1541,13 +1549,13 @@
               <span class="field-label">Preset Background Cepat</span>
               <div class="preset-grid">
                 <button type="button" class="preset-btn active" data-preset="neon">
-                  <span class="preset-swatch swatch-neon"></span><span>Studio Neon</span>
+                  <span class="preset-swatch swatch-neon"></span><span>Studio Gaming Neon</span>
                 </button>
                 <button type="button" class="preset-btn" data-preset="gaming">
-                  <span class="preset-swatch swatch-gaming"></span><span>Gaming Room</span>
+                  <span class="preset-swatch swatch-gaming"></span><span>Cyberpunk City</span>
                 </button>
                 <button type="button" class="preset-btn" data-preset="stage">
-                  <span class="preset-swatch swatch-stage"></span><span>Panggung Live</span>
+                  <span class="preset-swatch swatch-stage"></span><span>Panggung Live Emas</span>
                 </button>
                 <button type="button" class="preset-btn" data-preset="greenscreen">
                   <span class="preset-swatch swatch-green"></span><span>Green Screen</span>
@@ -1556,7 +1564,7 @@
             </div>
             <div class="file-card">
               <div class="file-card-top">
-                <span class="file-card-name" style="color: #c084fc;">Pilih Gambar Background</span>
+                <span class="file-card-name" style="color: #c084fc;">Upload Custom (Galeri HP)</span>
                 <button id="clearBgImageBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset</button>
               </div>
               <input id="bgImageInput" type="file" accept="image/*" />
@@ -2460,7 +2468,13 @@
 
         el.quickFlipBtn.classList.toggle('is-on', Boolean(settings.mirrorEnabled));
 
-        const presetNames = { neon: 'Custom', gaming: 'Gaming', stage: 'Panggung', greenscreen: 'Green', custom: 'Custom' };
+        const presetNames = {
+          neon: 'Studio Neon',
+          gaming: 'Cyberpunk',
+          stage: 'Panggung',
+          greenscreen: 'Green',
+          custom: 'Custom'
+        };
         el.quickBgLabel.textContent = settings.bgRemoveEnabled
           ? `Background: ${presetNames[settings.bgPreset] || 'Custom'}`
           : 'Background: Custom';
@@ -2518,18 +2532,132 @@
         ctx.drawImage(img, dx, dy, dw, dh);
       }
 
+      function drawNeonTube(ctx, x1, y1, x2, y2, coreColor, glowColor, width) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Outer soft bloom
+        ctx.strokeStyle = glowColor;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = width * 7.5;
+        ctx.lineWidth = width * 2.2;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Mid vivid halo
+        ctx.shadowBlur = width * 3.8;
+        ctx.lineWidth = width * 1.2;
+        ctx.globalAlpha = 0.92;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Bright white-tinted LED core
+        ctx.strokeStyle = coreColor;
+        ctx.shadowBlur = width * 1.5;
+        ctx.lineWidth = width * 0.55;
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawAcousticWallPanels(ctx, side, w, h, backL, backR, backT, backB) {
+        const isLeft = side === 'left';
+        const rows = 5;
+        const cols = 3;
+
+        // Interpolasi perspektif bidang dinding samping (depan x=0/w -> belakang backL/backR)
+        const mapPt = (u, v) => {
+          const xFront = isLeft ? 0 : w;
+          const xBack = isLeft ? backL : backR;
+          const yFrontTop = 0;
+          const yFrontBot = h;
+          const x = xFront + (xBack - xFront) * u;
+          const yTop = yFrontTop + (backT - yFrontTop) * u;
+          const yBot = yFrontBot + (backB - yFrontBot) * u;
+          return [x, yTop + (yBot - yTop) * v];
+        };
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            // Grid panel peredam suara (checkerboard ridge)
+            const u0 = 0.1 + c * 0.27;
+            const u1 = u0 + 0.21;
+            const v0 = 0.17 + r * 0.135;
+            const v1 = v0 + 0.105;
+
+            const p1 = mapPt(u0, v0);
+            const p2 = mapPt(u1, v0);
+            const p3 = mapPt(u1, v1);
+            const p4 = mapPt(u0, v1);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(p1[0], p1[1]);
+            ctx.lineTo(p2[0], p2[1]);
+            ctx.lineTo(p3[0], p3[1]);
+            ctx.lineTo(p4[0], p4[1]);
+            ctx.closePath();
+
+            // Base arang gelap panel akustik
+            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(30, 31, 42, 0.88)' : 'rgba(22, 23, 33, 0.9)';
+            ctx.fill();
+
+            // Highlight tepi tipis yang menangkap cahaya neon dinding
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = isLeft ? 'rgba(216, 180, 254, 0.18)' : 'rgba(103, 232, 249, 0.18)';
+            ctx.stroke();
+
+            // Garis-garis alur (ridges) pada panel peredam suara
+            const isVerticalRidge = (r + c) % 2 === 0;
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = isLeft ? 'rgba(192, 132, 252, 0.1)' : 'rgba(34, 211, 238, 0.1)';
+            for (let k = 1; k <= 3; k++) {
+              const frac = k / 4;
+              let a, b;
+              if (isVerticalRidge) {
+                const uk = u0 + (u1 - u0) * frac;
+                a = mapPt(uk, v0 + 0.008);
+                b = mapPt(uk, v1 - 0.008);
+              } else {
+                const vk = v0 + (v1 - v0) * frac;
+                a = mapPt(u0 + 0.01, vk);
+                b = mapPt(u1 - 0.01, vk);
+              }
+              ctx.beginPath();
+              ctx.moveTo(a[0], a[1]);
+              ctx.lineTo(b[0], b[1]);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
       function renderStaticBackgroundLayer() {
         const w = el.bgCanvas.width;
         const h = el.bgCanvas.height;
+
+        // Sharp untuk Green Screen agar chroma key bersih; blur halus ~2px untuk kedalaman studio
+        el.bgCanvas.classList.toggle('sharp', settings.bgPreset === 'greenscreen');
+
         bgCtx.save();
         bgCtx.clearRect(0, 0, w, h);
 
+        // 1) Custom Upload dari Galeri HP
         if (settings.bgPreset === 'custom' && bgCustomImage && bgCustomImage.complete) {
           drawCoverImage(bgCtx, bgCustomImage, w, h);
           bgCtx.restore();
           return;
         }
 
+        // 2) Green Screen murni
         if (settings.bgPreset === 'greenscreen') {
           bgCtx.fillStyle = '#00b140';
           bgCtx.fillRect(0, 0, w, h);
@@ -2537,93 +2665,334 @@
           return;
         }
 
+        // 3) Cyberpunk City (kota malam neon bokeh)
         if (settings.bgPreset === 'gaming') {
-          const g = bgCtx.createLinearGradient(0, 0, w, h);
-          g.addColorStop(0, '#0b1120'); g.addColorStop(0.5, '#1e1028'); g.addColorStop(1, '#0c1a3a');
-          bgCtx.fillStyle = g; bgCtx.fillRect(0, 0, w, h);
+          const sky = bgCtx.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, '#09041c');
+          sky.addColorStop(0.45, '#190b38');
+          sky.addColorStop(0.76, '#2a124a');
+          sky.addColorStop(1, '#090814');
+          bgCtx.fillStyle = sky;
+          bgCtx.fillRect(0, 0, w, h);
 
-          const red = bgCtx.createRadialGradient(w * 0.14, h * 0.28, 20, w * 0.14, h * 0.28, w * 0.72);
-          red.addColorStop(0, 'rgba(239, 68, 68, 0.52)'); red.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          bgCtx.fillStyle = red; bgCtx.fillRect(0, 0, w, h);
+          // Kabut neon magenta & cyan
+          const hazL = bgCtx.createRadialGradient(w * 0.2, h * 0.42, 10, w * 0.2, h * 0.42, w * 0.7);
+          hazL.addColorStop(0, 'rgba(236, 72, 153, 0.42)');
+          hazL.addColorStop(1, 'rgba(236, 72, 153, 0)');
+          bgCtx.fillStyle = hazL;
+          bgCtx.fillRect(0, 0, w, h);
 
-          const blue = bgCtx.createRadialGradient(w * 0.88, h * 0.68, 20, w * 0.88, h * 0.68, w * 0.78);
-          blue.addColorStop(0, 'rgba(59, 130, 246, 0.54)'); blue.addColorStop(1, 'rgba(59, 130, 246, 0)');
-          bgCtx.fillStyle = blue; bgCtx.fillRect(0, 0, w, h);
+          const hazR = bgCtx.createRadialGradient(w * 0.82, h * 0.36, 10, w * 0.82, h * 0.36, w * 0.72);
+          hazR.addColorStop(0, 'rgba(6, 182, 212, 0.46)');
+          hazR.addColorStop(1, 'rgba(6, 182, 212, 0)');
+          bgCtx.fillStyle = hazR;
+          bgCtx.fillRect(0, 0, w, h);
+
+          // Siluet gedung pencakar langit berlapis + jendela neon
+          const towers = [
+            { x: 0.0, bw: 0.14, top: 0.36, c: '#0d0921' },
+            { x: 0.11, bw: 0.15, top: 0.28, c: '#110c2a' },
+            { x: 0.24, bw: 0.11, top: 0.42, c: '#0f0a26' },
+            { x: 0.33, bw: 0.13, top: 0.32, c: '#150d31' },
+            { x: 0.44, bw: 0.12, top: 0.24, c: '#0d0920' },
+            { x: 0.54, bw: 0.15, top: 0.38, c: '#140c2f' },
+            { x: 0.67, bw: 0.14, top: 0.27, c: '#0f0a28' },
+            { x: 0.79, bw: 0.12, top: 0.35, c: '#120b2c' },
+            { x: 0.89, bw: 0.12, top: 0.3, c: '#0b081d' }
+          ];
+          towers.forEach((tw, idx) => {
+            const tx = tw.x * w;
+            const ty = tw.top * h;
+            const twW = tw.bw * w;
+            bgCtx.fillStyle = tw.c;
+            bgCtx.fillRect(tx, ty, twW, h * 0.86 - ty);
+
+            // Strip neon tepi atap
+            bgCtx.fillStyle = idx % 2 === 0 ? 'rgba(34, 211, 238, 0.7)' : 'rgba(244, 114, 182, 0.7)';
+            bgCtx.fillRect(tx + 3, ty, twW - 6, 3);
+
+            // Jendela-jendela kota
+            for (let wy = ty + 18; wy < h * 0.78; wy += 24) {
+              for (let wx = tx + 10; wx < tx + twW - 14; wx += 18) {
+                const hash = (Math.sin(wx * 12.9898 + wy * 78.233) * 43758.5453) % 1;
+                if (Math.abs(hash) > 0.62) {
+                  bgCtx.fillStyle = Math.abs(hash) > 0.84
+                    ? 'rgba(103, 232, 249, 0.58)'
+                    : Math.abs(hash) > 0.73
+                    ? 'rgba(249, 168, 212, 0.52)'
+                    : 'rgba(253, 224, 71, 0.42)';
+                  bgCtx.fillRect(wx, wy, 7, 10);
+                }
+              }
+            }
+          });
+
+          // Jalan basah refleksi neon bawah
+          const road = bgCtx.createLinearGradient(0, h * 0.76, 0, h);
+          road.addColorStop(0, 'rgba(26, 12, 52, 0.6)');
+          road.addColorStop(1, '#04040a');
+          bgCtx.fillStyle = road;
+          bgCtx.fillRect(0, h * 0.76, w, h * 0.24);
+
+          const bokeh = [
+            { x: 0.16, y: 0.56, r: 22, c: 'rgba(236, 72, 153, 0.28)' },
+            { x: 0.34, y: 0.48, r: 16, c: 'rgba(34, 211, 238, 0.3)' },
+            { x: 0.66, y: 0.52, r: 26, c: 'rgba(168, 85, 247, 0.26)' },
+            { x: 0.84, y: 0.6, r: 20, c: 'rgba(250, 204, 21, 0.24)' }
+          ];
+          bokeh.forEach((b) => {
+            bgCtx.fillStyle = b.c;
+            bgCtx.beginPath();
+            bgCtx.arc(b.x * w, b.y * h, b.r, 0, Math.PI * 2);
+            bgCtx.fill();
+          });
+
           bgCtx.restore();
           return;
         }
 
+        // 4) Panggung Live Emas
         if (settings.bgPreset === 'stage') {
           const g = bgCtx.createLinearGradient(0, 0, 0, h);
-          g.addColorStop(0, '#090d1a'); g.addColorStop(0.68, '#111827'); g.addColorStop(1, '#020617');
-          bgCtx.fillStyle = g; bgCtx.fillRect(0, 0, w, h);
+          g.addColorStop(0, '#0a0704');
+          g.addColorStop(0.55, '#19110a');
+          g.addColorStop(1, '#050406');
+          bgCtx.fillStyle = g;
+          bgCtx.fillRect(0, 0, w, h);
 
-          const beamL = bgCtx.createLinearGradient(w * 0.15, 0, w * 0.5, h * 0.82);
-          beamL.addColorStop(0, 'rgba(251, 191, 36, 0.45)'); beamL.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          // Sorot lampu emas diagonal kiri & kanan
+          const beamL = bgCtx.createLinearGradient(w * 0.1, 0, w * 0.62, h * 0.9);
+          beamL.addColorStop(0, 'rgba(253, 224, 71, 0.5)');
+          beamL.addColorStop(0.6, 'rgba(217, 119, 6, 0.22)');
+          beamL.addColorStop(1, 'rgba(217, 119, 6, 0)');
           bgCtx.fillStyle = beamL;
-          bgCtx.beginPath(); bgCtx.moveTo(w * 0.08, 0); bgCtx.lineTo(w * 0.26, 0); bgCtx.lineTo(w * 0.78, h * 0.85); bgCtx.lineTo(w * 0.08, h * 0.85); bgCtx.closePath(); bgCtx.fill();
+          bgCtx.beginPath();
+          bgCtx.moveTo(w * 0.04, 0);
+          bgCtx.lineTo(w * 0.26, 0);
+          bgCtx.lineTo(w * 0.86, h * 0.92);
+          bgCtx.lineTo(w * 0.12, h * 0.92);
+          bgCtx.closePath();
+          bgCtx.fill();
 
-          const beamR = bgCtx.createLinearGradient(w * 0.85, 0, w * 0.5, h * 0.82);
-          beamR.addColorStop(0, 'rgba(34, 211, 238, 0.4)'); beamR.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          const beamR = bgCtx.createLinearGradient(w * 0.9, 0, w * 0.38, h * 0.9);
+          beamR.addColorStop(0, 'rgba(251, 191, 36, 0.46)');
+          beamR.addColorStop(0.6, 'rgba(180, 83, 9, 0.2)');
+          beamR.addColorStop(1, 'rgba(180, 83, 9, 0)');
           bgCtx.fillStyle = beamR;
-          bgCtx.beginPath(); bgCtx.moveTo(w * 0.74, 0); bgCtx.lineTo(w * 0.92, 0); bgCtx.lineTo(w * 0.92, h * 0.85); bgCtx.lineTo(w * 0.22, h * 0.85); bgCtx.closePath(); bgCtx.fill();
+          bgCtx.beginPath();
+          bgCtx.moveTo(w * 0.74, 0);
+          bgCtx.lineTo(w * 0.96, 0);
+          bgCtx.lineTo(w * 0.88, h * 0.92);
+          bgCtx.lineTo(w * 0.14, h * 0.92);
+          bgCtx.closePath();
+          bgCtx.fill();
+
+          // Cahaya lantai panggung emas melengkung
+          const floorGlow = bgCtx.createRadialGradient(w * 0.5, h * 0.92, 18, w * 0.5, h * 0.92, w * 0.72);
+          floorGlow.addColorStop(0, 'rgba(250, 204, 21, 0.38)');
+          floorGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          bgCtx.fillStyle = floorGlow;
+          bgCtx.fillRect(0, h * 0.6, w, h * 0.4);
+
+          bgCtx.strokeStyle = 'rgba(253, 224, 71, 0.52)';
+          bgCtx.shadowColor = '#f59e0b';
+          bgCtx.shadowBlur = 18;
+          bgCtx.lineWidth = 3;
+          bgCtx.beginPath();
+          bgCtx.ellipse(w * 0.5, h * 0.86, w * 0.62, h * 0.08, 0, Math.PI, Math.PI * 2);
+          bgCtx.stroke();
+
           bgCtx.restore();
           return;
         }
 
-        // Studio Neon bergaya seperti foto referensi (ungu kiri + biru cyan kanan)
-        const base = bgCtx.createLinearGradient(0, 0, w, h);
-        base.addColorStop(0, '#100820');
-        base.addColorStop(0.5, '#120d26');
-        base.addColorStop(1, '#09142b');
-        bgCtx.fillStyle = base;
+        // 5) DEFAULT: "STUDIO GAMING NEON" 3D PERSPEKTIF REALISTIS (SESUAI FOTO REFERENSI)
+        const backL = w * 0.14;
+        const backR = w * 0.86;
+        const backT = h * 0.23;
+        const backB = h * 0.72;
+
+        // Dinding belakang gelap
+        const backGrad = bgCtx.createLinearGradient(0, backT, w, backB);
+        backGrad.addColorStop(0, '#18102a');
+        backGrad.addColorStop(0.5, '#13111f');
+        backGrad.addColorStop(1, '#0d192e');
+        bgCtx.fillStyle = backGrad;
         bgCtx.fillRect(0, 0, w, h);
 
-        const leftGlow = bgCtx.createRadialGradient(w * 0.08, h * 0.34, 10, w * 0.08, h * 0.34, w * 0.72);
-        leftGlow.addColorStop(0, 'rgba(192, 132, 252, 0.62)');
-        leftGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
-        bgCtx.fillStyle = leftGlow;
+        // Langit-langit perspektif
+        const ceilGrad = bgCtx.createLinearGradient(0, 0, 0, backT);
+        ceilGrad.addColorStop(0, '#07060d');
+        ceilGrad.addColorStop(1, '#120d22');
+        bgCtx.fillStyle = ceilGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, 0);
+        bgCtx.lineTo(w, 0);
+        bgCtx.lineTo(backR, backT);
+        bgCtx.lineTo(backL, backT);
+        bgCtx.closePath();
+        bgCtx.fill();
+
+        // Lantai gelap reflektif
+        const floorGrad = bgCtx.createLinearGradient(0, backB, 0, h);
+        floorGrad.addColorStop(0, '#0f0e1c');
+        floorGrad.addColorStop(0.5, '#0a0912');
+        floorGrad.addColorStop(1, '#050508');
+        bgCtx.fillStyle = floorGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, h);
+        bgCtx.lineTo(w, h);
+        bgCtx.lineTo(backR, backB);
+        bgCtx.lineTo(backL, backB);
+        bgCtx.closePath();
+        bgCtx.fill();
+
+        // Dinding samping kiri (nuansa ungu/magenta)
+        const leftWallGrad = bgCtx.createLinearGradient(0, h * 0.5, backL, h * 0.5);
+        leftWallGrad.addColorStop(0, '#0f091b');
+        leftWallGrad.addColorStop(0.68, '#1e1033');
+        leftWallGrad.addColorStop(1, '#2a1242');
+        bgCtx.fillStyle = leftWallGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, 0);
+        bgCtx.lineTo(backL, backT);
+        bgCtx.lineTo(backL, backB);
+        bgCtx.lineTo(0, h);
+        bgCtx.closePath();
+        bgCtx.fill();
+
+        // Dinding samping kanan (nuansa biru/cyan)
+        const rightWallGrad = bgCtx.createLinearGradient(w, h * 0.5, backR, h * 0.5);
+        rightWallGrad.addColorStop(0, '#07121f');
+        rightWallGrad.addColorStop(0.68, '#0b1e34');
+        rightWallGrad.addColorStop(1, '#0c2942');
+        bgCtx.fillStyle = rightWallGrad;
+        bgCtx.beginPath();
+        bgCtx.moveTo(w, 0);
+        bgCtx.lineTo(backR, backT);
+        bgCtx.lineTo(backR, backB);
+        bgCtx.lineTo(w, h);
+        bgCtx.closePath();
+        bgCtx.fill();
+
+        // Panel akustik (peredam suara) perspektif kiri & kanan
+        drawAcousticWallPanels(bgCtx, 'left', w, h, backL, backR, backT, backB);
+        drawAcousticWallPanels(bgCtx, 'right', w, h, backL, backR, backT, backB);
+
+        // Pantulan cahaya radial lembut ke dinding & lantai (ungu kiri + cyan kanan)
+        const leftWash = bgCtx.createRadialGradient(backL, h * 0.45, 16, backL, h * 0.45, w * 0.68);
+        leftWash.addColorStop(0, 'rgba(217, 70, 239, 0.52)');
+        leftWash.addColorStop(0.45, 'rgba(147, 51, 234, 0.24)');
+        leftWash.addColorStop(1, 'rgba(147, 51, 234, 0)');
+        bgCtx.fillStyle = leftWash;
         bgCtx.fillRect(0, 0, w, h);
 
-        const rightGlow = bgCtx.createRadialGradient(w * 0.92, h * 0.36, 10, w * 0.92, h * 0.36, w * 0.72);
-        rightGlow.addColorStop(0, 'rgba(34, 211, 238, 0.56)');
-        rightGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
-        bgCtx.fillStyle = rightGlow;
+        const rightWash = bgCtx.createRadialGradient(backR, h * 0.45, 16, backR, h * 0.45, w * 0.68);
+        rightWash.addColorStop(0, 'rgba(34, 211, 238, 0.48)');
+        rightWash.addColorStop(0.45, 'rgba(14, 165, 233, 0.22)');
+        rightWash.addColorStop(1, 'rgba(14, 165, 233, 0)');
+        bgCtx.fillStyle = rightWash;
         bgCtx.fillRect(0, 0, w, h);
 
-        // Lampu LED vertikal sudut studio (kiri ungu, kanan cyan)
-        bgCtx.lineWidth = 7;
-        bgCtx.lineCap = 'round';
-        bgCtx.strokeStyle = '#e879f9';
-        bgCtx.shadowColor = '#c026d3';
-        bgCtx.shadowBlur = 28;
-        bgCtx.beginPath();
-        bgCtx.moveTo(w * 0.09, h * 0.25);
-        bgCtx.lineTo(w * 0.09, h * 0.85);
-        bgCtx.stroke();
+        // Pantulan cahaya di lantai kiri & kanan
+        const floorL = bgCtx.createRadialGradient(backL + 10, backB + 45, 8, backL + 10, backB + 65, w * 0.42);
+        floorL.addColorStop(0, 'rgba(217, 70, 239, 0.28)');
+        floorL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = floorL;
+        bgCtx.fillRect(0, backB - 20, w, h - backB + 20);
 
-        bgCtx.strokeStyle = '#67e8f9';
-        bgCtx.shadowColor = '#06b6d4';
-        bgCtx.beginPath();
-        bgCtx.moveTo(w * 0.91, h * 0.25);
-        bgCtx.lineTo(w * 0.91, h * 0.85);
-        bgCtx.stroke();
+        const floorR = bgCtx.createRadialGradient(backR - 10, backB + 45, 8, backR - 10, backB + 65, w * 0.42);
+        floorR.addColorStop(0, 'rgba(34, 211, 238, 0.26)');
+        floorR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = floorR;
+        bgCtx.fillRect(0, backB - 20, w, h - backB + 20);
 
-        // Garis horizontal tipis LED atas
-        bgCtx.lineWidth = 5;
-        bgCtx.strokeStyle = 'rgba(216, 180, 254, 0.72)';
-        bgCtx.shadowColor = '#a855f7';
-        bgCtx.beginPath();
-        bgCtx.moveTo(w * 0.09, h * 0.25);
-        bgCtx.lineTo(w * 0.5, h * 0.25);
-        bgCtx.stroke();
+        // Lampu LED NEON vertikal & horizontal (KIRI: Ungu/Magenta, KANAN: Biru/Cyan)
+        // Diagonal sudut plafon kiri & kanan
+        drawNeonTube(bgCtx, w * 0.0, h * 0.145, backL, backT, '#fae8ff', '#d946ef', 5.2);
+        drawNeonTube(bgCtx, w * 1.0, h * 0.145, backR, backT, '#ecfeff', '#06b6d4', 5.2);
 
-        bgCtx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
-        bgCtx.shadowColor = '#22d3ee';
-        bgCtx.beginPath();
-        bgCtx.moveTo(w * 0.5, h * 0.25);
-        bgCtx.lineTo(w * 0.91, h * 0.25);
-        bgCtx.stroke();
+        // Vertikal sudut dinding belakang kiri & kanan
+        drawNeonTube(bgCtx, backL, backT, backL, backB, '#fae8ff', '#c026d3', 6);
+        drawNeonTube(bgCtx, backR, backT, backR, backB, '#ecfeff', '#22d3ee', 6);
+
+        // Horizontal atas dinding belakang (bertemu lembut di tengah)
+        drawNeonTube(bgCtx, backL, backT, w * 0.5, backT, '#f5d0fe', '#a855f7', 4.6);
+        drawNeonTube(bgCtx, w * 0.5, backT, backR, backT, '#cffafe', '#0ea5e9', 4.6);
+
+        // Refleksi vertikal tipis di lantai mengilap
+        bgCtx.save();
+        bgCtx.globalAlpha = 0.22;
+        drawNeonTube(bgCtx, backL, backB + 4, backL - 22, h * 0.9, '#f0abfc', '#c026d3', 4);
+        drawNeonTube(bgCtx, backR, backB + 4, backR + 22, h * 0.9, '#a5f3fc', '#06b6d4', 4);
+        bgCtx.restore();
+
+        // Siluet meja gaming / setup minimalis di tengah bawah
+        const deskY = h * 0.65;
+        const deskL = w * 0.18;
+        const deskR = w * 0.82;
+        const deskH = 15;
+
+        // Ambient glow di belakang monitor
+        const monGlowL = bgCtx.createRadialGradient(w * 0.38, deskY - 56, 8, w * 0.38, deskY - 56, 130);
+        monGlowL.addColorStop(0, 'rgba(168, 85, 247, 0.34)');
+        monGlowL.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        bgCtx.fillStyle = monGlowL;
+        bgCtx.fillRect(0, deskY - 190, w, 210);
+
+        const monGlowR = bgCtx.createRadialGradient(w * 0.62, deskY - 56, 8, w * 0.62, deskY - 56, 130);
+        monGlowR.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+        monGlowR.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        bgCtx.fillStyle = monGlowR;
+        bgCtx.fillRect(0, deskY - 190, w, 210);
+
+        // Dual monitor silhouette + tiang penyangga
+        bgCtx.fillStyle = '#07070c';
+        bgCtx.fillRect(w * 0.31, deskY - 98, w * 0.17, 74); // monitor kiri
+        bgCtx.fillRect(w * 0.52, deskY - 98, w * 0.17, 74); // monitor kanan
+        bgCtx.fillRect(w * 0.386, deskY - 24, w * 0.018, 24);
+        bgCtx.fillRect(w * 0.596, deskY - 24, w * 0.018, 24);
+
+        // Speaker studio kecil kiri & kanan meja
+        bgCtx.fillStyle = '#090910';
+        bgCtx.fillRect(deskL + 10, deskY - 54, 28, 54);
+        bgCtx.fillRect(deskR - 38, deskY - 54, 28, 54);
+        bgCtx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        bgCtx.beginPath(); bgCtx.arc(deskL + 24, deskY - 24, 9, 0, Math.PI * 2); bgCtx.fill();
+        bgCtx.beginPath(); bgCtx.arc(deskR - 24, deskY - 24, 9, 0, Math.PI * 2); bgCtx.fill();
+
+        // Kaki meja + bayangan lantai halus
+        const legShadow = bgCtx.createLinearGradient(0, deskY, 0, h * 0.85);
+        legShadow.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
+        legShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = legShadow;
+        bgCtx.fillRect(deskL + 12, deskY + deskH, deskR - deskL - 24, h * 0.16);
+
+        bgCtx.fillStyle = '#06060b';
+        bgCtx.fillRect(deskL + 14, deskY + deskH, 16, h * 0.19);
+        bgCtx.fillRect(deskR - 30, deskY + deskH, 16, h * 0.19);
+        // Crossbar tipis bawah meja
+        bgCtx.fillRect(deskL + 14, deskY + h * 0.12, deskR - deskL - 28, 8);
+
+        // Permukaan meja gaming matte
+        bgCtx.fillStyle = '#0a0a12';
+        bgCtx.fillRect(deskL, deskY, deskR - deskL, deskH);
+
+        // Rim light tipis neon ungu->cyan di sepanjang tepi atas meja
+        const deskRim = bgCtx.createLinearGradient(deskL, deskY, deskR, deskY);
+        deskRim.addColorStop(0, 'rgba(232, 121, 249, 0.72)');
+        deskRim.addColorStop(0.5, 'rgba(148, 163, 184, 0.25)');
+        deskRim.addColorStop(1, 'rgba(103, 232, 249, 0.72)');
+        bgCtx.fillStyle = deskRim;
+        bgCtx.fillRect(deskL, deskY, deskR - deskL, 2.5);
+
+        // Vignette pinggir studio agar wajah tetap jadi pusat perhatian
+        const vig = bgCtx.createRadialGradient(w * 0.5, h * 0.45, w * 0.22, w * 0.5, h * 0.48, w * 0.9);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+        bgCtx.fillStyle = vig;
+        bgCtx.fillRect(0, 0, w, h);
+
         bgCtx.restore();
       }
 
@@ -2723,6 +3092,35 @@
         personCtx.translate(cw / 2, ch / 2);
         personCtx.scale(flipX * zoom, zoom);
         personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+
+        // Rim light tipis di tepi badan (ungu kiri + biru cyan kanan) agar menyatu alami di Studio Gaming Neon
+        if (settings.bgPreset === 'neon') {
+          personCtx.save();
+          personCtx.globalCompositeOperation = 'destination-over';
+          personCtx.shadowBlur = 16;
+          personCtx.shadowOffsetY = 0;
+
+          // Sisi kiri layar selalu ungu/magenta
+          personCtx.shadowColor = 'rgba(217, 70, 239, 0.52)';
+          personCtx.shadowOffsetX = -5 * flipX;
+          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+
+          // Sisi kanan layar selalu biru/cyan
+          personCtx.shadowColor = 'rgba(34, 211, 238, 0.48)';
+          personCtx.shadowOffsetX = 5 * flipX;
+          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+          personCtx.restore();
+        } else if (settings.bgPreset === 'stage') {
+          personCtx.save();
+          personCtx.globalCompositeOperation = 'destination-over';
+          personCtx.shadowBlur = 15;
+          personCtx.shadowOffsetX = 0;
+          personCtx.shadowOffsetY = -2;
+          personCtx.shadowColor = 'rgba(251, 191, 36, 0.36)';
+          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+          personCtx.restore();
+        }
+
         personCtx.restore();
       }
 
