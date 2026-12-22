@@ -1232,6 +1232,145 @@
     .log-item.error { border-left-color: var(--danger); color: #fecaca; }
 
     .helper-note { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+
+    /* =========================
+       MODE KUNCI KROMA (CHROMA KEY) & EYEDROPPER
+       ========================= */
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .method-btn {
+      padding: 8px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.36);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      text-align: center;
+      line-height: 1.25;
+      cursor: pointer;
+    }
+    .method-btn.active {
+      border-color: rgba(192, 132, 252, 0.85);
+      background: rgba(123, 44, 191, 0.32);
+      color: #f3e8ff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);
+    }
+
+    .chroma-color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    input[type="color"] {
+      width: 42px;
+      height: 34px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #000;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chroma-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e9d5ff;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 5px 8px;
+    }
+    .chroma-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .chroma-preset-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.36);
+      color: var(--text);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chroma-preset-btn.active {
+      border-color: rgba(34, 211, 238, 0.72);
+      background: rgba(34, 211, 238, 0.16);
+    }
+    .chroma-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      flex-shrink: 0;
+    }
+
+    .eyedropper-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      display: none;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .eyedropper-overlay.active {
+      display: block;
+    }
+    .eyedropper-banner {
+      position: absolute;
+      top: calc(var(--safe-top) + 18px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(14, 14, 22, 0.92);
+      border: 1.5px solid rgba(192, 132, 252, 0.85);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      max-width: calc(100% - 24px);
+    }
+    .eyedropper-cancel-btn {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      background: rgba(244, 63, 94, 0.25);
+      color: #fecdd3;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .eyedropper-reticle {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: none;
+    }
     /* =========================
        SLOT UPLOAD VIDEO GIFT HANTU CUSTOM
        ========================= */
@@ -1361,6 +1500,15 @@
 
       <!-- LAYER 3 (ATAS): Potongan Badan Orang Transparan (tetap jelas di depan video hantu) -->
       <canvas id="personCanvas" width="720" height="1280"></canvas>
+
+      <!-- OVERLAY PIPET (EYEDROPPER) — KETUK AREA TEMBOK DI KAMERA -->
+      <div id="eyedropperOverlay" class="eyedropper-overlay" role="dialog" aria-label="Pilih warna tembok dari kamera">
+        <div class="eyedropper-banner">
+          <span>Ketuk area tembok warna yang ingin dihapus</span>
+          <button id="cancelEyedropperBtn" type="button" class="eyedropper-cancel-btn">Batal</button>
+        </div>
+        <div id="eyedropperReticle" class="eyedropper-reticle"></div>
+      </div>
 
       <!-- Placeholder saat kamera belum menyala -->
       <div id="cameraPlaceholder" class="camera-placeholder">
@@ -1713,8 +1861,74 @@
               <input id="bgImageInput" type="file" accept="image/*" />
               <div id="bgImageStatus" class="file-status">Belum ada gambar custom (memakai preset)</div>
             </div>
-            <!-- Pengaturan Pemisahan Badan (Kalibrasi AI Real-Time) -->
-            <div class="file-card" style="gap: 9px; border-color: rgba(34, 211, 238, 0.28);">
+            <!-- Pilihan Mode Pemisahan Badan -->
+            <div class="field">
+              <span class="field-label">Mode Pemisahan Badan</span>
+              <div class="method-grid">
+                <button id="methodMediaPipeBtn" type="button" class="method-btn" data-bg-method="mediapipe">
+                  AI MediaPipe<br/><span style="font-weight:500;font-size:10px;opacity:0.85;">(Tanpa Kunci Kroma)</span>
+                </button>
+                <button id="methodChromaKeyBtn" type="button" class="method-btn" data-bg-method="chromakey">
+                  Chroma Key<br/><span style="font-weight:500;font-size:10px;opacity:0.85;">(Kunci Warna Tembok)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel Kalibrasi CHROMA KEY (Multi-Warna / Ungu) -->
+            <div id="chromaCalibrationBox" class="file-card" style="gap: 9px; border-color: rgba(192, 132, 252, 0.45); display: none;">
+              <div class="card-header">
+                <span class="card-title" style="color: #d8b4fe;">Kunci Kroma (Chroma Key Multi-Warna)</span>
+                <button id="resetChromaBtn" type="button" class="btn btn-sm" style="padding:3px 8px;font-size:10.5px;">Reset Chroma</button>
+              </div>
+              <div class="field">
+                <span class="field-label">Warna Tembok yang Dihapus</span>
+                <div class="chroma-color-row">
+                  <input id="chromaColorInput" type="color" value="#7b2cbf" aria-label="Pilih warna tembok" />
+                  <span id="chromaHexBadge" class="chroma-hex">#7b2cbf</span>
+                  <button id="eyedropperBtn" type="button" class="btn btn-sm btn-active" style="flex:1;padding:7px 8px;font-size:11px;">
+                    Ambil Warna dari Kamera
+                  </button>
+                </div>
+              </div>
+              <div class="chroma-presets">
+                <button type="button" class="chroma-preset-btn" data-chroma-preset="#7b2cbf">
+                  <span class="chroma-dot" style="background:#7b2cbf;"></span>Ungu
+                </button>
+                <button type="button" class="chroma-preset-btn" data-chroma-preset="#00b140">
+                  <span class="chroma-dot" style="background:#00b140;"></span>Hijau
+                </button>
+                <button type="button" class="chroma-preset-btn" data-chroma-preset="#0055ff">
+                  <span class="chroma-dot" style="background:#0055ff;"></span>Biru
+                </button>
+              </div>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="chromaSimilaritySlider">Kemiripan Warna / Similarity</label>
+                  <span id="chromaSimilarityVal" class="mono-val">0.25</span>
+                </div>
+                <input id="chromaSimilaritySlider" type="range" min="0.05" max="0.60" step="0.01" value="0.25" />
+              </div>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="chromaSmoothnessSlider">Kehalusan Tepi / Smoothness</label>
+                  <span id="chromaSmoothnessVal" class="mono-val">0.08</span>
+                </div>
+                <input id="chromaSmoothnessSlider" type="range" min="0.01" max="0.30" step="0.01" value="0.08" />
+              </div>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="chromaSpillSlider">Kurangi Pantulan Warna / Spill</label>
+                  <span id="chromaSpillVal" class="mono-val">0.40</span>
+                </div>
+                <input id="chromaSpillSlider" type="range" min="0.00" max="1.00" step="0.01" value="0.40" />
+              </div>
+              <div class="helper-note">
+                Tip tembok ungu: tekan <strong>Ambil Warna dari Kamera</strong> lalu ketuk langsung tembok di belakangmu, kemudian sesuaikan <strong>Similarity</strong> &amp; <strong>Spill</strong> agar pantulan ungu di pipi/baju hilang.
+              </div>
+            </div>
+
+            <!-- Panel Kalibrasi AI MediaPipe -->
+            <div id="aiCalibrationBox" class="file-card" style="gap: 9px; border-color: rgba(34, 211, 238, 0.28);">
               <div class="card-header">
                 <span class="card-title" style="color: var(--cyan);">Pengaturan Pemisahan Badan (Kalibrasi AI)</span>
                 <button id="resetCalibrationBtn" type="button" class="btn btn-sm" style="padding:3px 8px;font-size:10.5px;">Reset Kalibrasi</button>
@@ -1740,6 +1954,13 @@
                 </div>
                 <input id="bgErodeSlider" type="range" min="0" max="6" step="1" value="2" />
               </div>
+              <div class="helper-note">
+                Geser real-time saat kamera aktif: naikkan <strong>Threshold</strong> &amp; <strong>Erode</strong> jika sisa tembok/AC masih terlihat.
+              </div>
+            </div>
+
+            <!-- Penyesuaian Pencahayaan Badan (berlaku untuk AI MediaPipe & Chroma Key) -->
+            <div class="file-card" style="gap: 9px; border-color: rgba(255, 255, 255, 0.14);">
               <div class="field">
                 <div class="card-header">
                   <label class="field-label" for="bgBrightnessSlider">Kecerahan Badan (Brightness)</label>
@@ -1753,9 +1974,6 @@
                   <span id="bgContrastVal" class="mono-val">1.08</span>
                 </div>
                 <input id="bgContrastSlider" type="range" min="0.85" max="1.35" step="0.01" value="1.08" />
-              </div>
-              <div class="helper-note">
-                Geser real-time saat kamera aktif: naikkan <strong>Threshold</strong> &amp; <strong>Erode</strong> jika sisa tembok/AC masih terlihat, lalu atur <strong>Brightness/Contrast</strong> agar menyatu dengan Studio Gaming Neon.
               </div>
             </div>
           </div>
@@ -2000,12 +2218,17 @@
         facingMode: 'user',
         cameraZoom: 100,
         bgRemoveEnabled: false,
+        bgMethod: 'mediapipe',
         bgPreset: 'neon',
         bgThreshold: 0.58,
         bgFeather: 1,
         bgErode: 2,
         bgBrightness: 0.92,
         bgContrast: 1.08,
+        chromaColor: '#7b2cbf',
+        chromaSimilarity: 0.25,
+        chromaSmoothness: 0.08,
+        chromaSpill: 0.4,
         username: '',
         ttsVoice: 'id-ID-GadisNeural',
         giftVoiceEnabled: true,
@@ -2106,6 +2329,24 @@
         bgImageInput: document.getElementById('bgImageInput'),
         bgImageStatus: document.getElementById('bgImageStatus'),
         clearBgImageBtn: document.getElementById('clearBgImageBtn'),
+        eyedropperOverlay: document.getElementById('eyedropperOverlay'),
+        cancelEyedropperBtn: document.getElementById('cancelEyedropperBtn'),
+        eyedropperReticle: document.getElementById('eyedropperReticle'),
+        methodMediaPipeBtn: document.getElementById('methodMediaPipeBtn'),
+        methodChromaKeyBtn: document.getElementById('methodChromaKeyBtn'),
+        aiCalibrationBox: document.getElementById('aiCalibrationBox'),
+        chromaCalibrationBox: document.getElementById('chromaCalibrationBox'),
+        resetChromaBtn: document.getElementById('resetChromaBtn'),
+        chromaColorInput: document.getElementById('chromaColorInput'),
+        chromaHexBadge: document.getElementById('chromaHexBadge'),
+        eyedropperBtn: document.getElementById('eyedropperBtn'),
+        chromaPresetButtons: Array.from(document.querySelectorAll('.chroma-preset-btn')),
+        chromaSimilaritySlider: document.getElementById('chromaSimilaritySlider'),
+        chromaSimilarityVal: document.getElementById('chromaSimilarityVal'),
+        chromaSmoothnessSlider: document.getElementById('chromaSmoothnessSlider'),
+        chromaSmoothnessVal: document.getElementById('chromaSmoothnessVal'),
+        chromaSpillSlider: document.getElementById('chromaSpillSlider'),
+        chromaSpillVal: document.getElementById('chromaSpillVal'),
         resetCalibrationBtn: document.getElementById('resetCalibrationBtn'),
         bgThresholdSlider: document.getElementById('bgThresholdSlider'),
         bgThresholdVal: document.getElementById('bgThresholdVal'),
@@ -2693,7 +2934,7 @@
 
       function syncAllHudUI() {
         const isCamActive = Boolean(mediaStream);
-        const showSeg = Boolean(settings.bgRemoveEnabled && isCamActive);
+        const showSeg = Boolean(settings.bgRemoveEnabled && isCamActive && !eyedropperActive);
         const facingLabel = settings.facingMode === 'user' ? 'Depan' : 'Belakang';
 
         // Chip peran kiri atas
@@ -3241,9 +3482,66 @@
         bgCtx.restore();
       }
 
+      function normalizeHexColor(val) {
+        const s = String(val || '').trim().toLowerCase();
+        return /^#[0-9a-f]{6}$/.test(s) ? s : '#7b2cbf';
+      }
+
+      function hexToRgb(hex) {
+        const clean = normalizeHexColor(hex).slice(1);
+        return {
+          r: parseInt(clean.slice(0, 2), 16),
+          g: parseInt(clean.slice(2, 4), 16),
+          b: parseInt(clean.slice(4, 6), 16)
+        };
+      }
+
+      function rgbToHex(r, g, b) {
+        const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+      }
+
+      function rgbToYCbCr(r, g, b) {
+        return {
+          y: 0.299 * r + 0.587 * g + 0.114 * b,
+          cb: 128 - 0.168736 * r - 0.331264 * g + 0.5 * b,
+          cr: 128 + 0.5 * r - 0.418688 * g - 0.081312 * b
+        };
+      }
+
       function syncBgUI() {
         el.toggleBgRemoveBtn.classList.toggle('active-bg', Boolean(settings.bgRemoveEnabled));
         el.bgRemoveStateBadge.textContent = settings.bgRemoveEnabled ? 'ON' : 'OFF';
+
+        const method = settings.bgMethod === 'chromakey' ? 'chromakey' : 'mediapipe';
+        settings.bgMethod = method;
+        el.methodMediaPipeBtn.classList.toggle('active', method === 'mediapipe');
+        el.methodChromaKeyBtn.classList.toggle('active', method === 'chromakey');
+        el.aiCalibrationBox.style.display = method === 'mediapipe' ? '' : 'none';
+        el.chromaCalibrationBox.style.display = method === 'chromakey' ? '' : 'none';
+
+        const chromaHex = normalizeHexColor(settings.chromaColor);
+        settings.chromaColor = chromaHex;
+        el.chromaColorInput.value = chromaHex;
+        el.chromaHexBadge.textContent = chromaHex;
+        el.chromaPresetButtons.forEach((btn) => {
+          btn.classList.toggle('active', normalizeHexColor(btn.dataset.chromaPreset) === chromaHex);
+        });
+
+        const sim = Math.max(0.05, Math.min(0.6, Number(settings.chromaSimilarity ?? 0.25)));
+        settings.chromaSimilarity = sim;
+        el.chromaSimilaritySlider.value = sim.toFixed(2);
+        el.chromaSimilarityVal.textContent = sim.toFixed(2);
+
+        const smooth = Math.max(0.01, Math.min(0.3, Number(settings.chromaSmoothness ?? 0.08)));
+        settings.chromaSmoothness = smooth;
+        el.chromaSmoothnessSlider.value = smooth.toFixed(2);
+        el.chromaSmoothnessVal.textContent = smooth.toFixed(2);
+
+        const spill = Math.max(0, Math.min(1, Number(settings.chromaSpill ?? 0.4)));
+        settings.chromaSpill = spill;
+        el.chromaSpillSlider.value = spill.toFixed(2);
+        el.chromaSpillVal.textContent = spill.toFixed(2);
 
         const threshold = Math.max(0.25, Math.min(0.85, Number(settings.bgThreshold ?? 0.58)));
         settings.bgThreshold = threshold;
@@ -3276,9 +3574,213 @@
         syncAllHudUI();
       }
 
-      // Reusable buffer untuk erosi mask yang cepat di HP
+      // Reusable buffer untuk erosi mask & chroma key yang cepat di HP
       let maskAlphaBuf = new Uint8Array(0);
       let maskTempBuf = new Uint8Array(0);
+      const chromaWorkCanvas = document.createElement('canvas');
+      const chromaWorkCtx = chromaWorkCanvas.getContext('2d', { willReadFrequently: true });
+      const sampleCanvas = document.createElement('canvas');
+      const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      let eyedropperActive = false;
+
+      function drawPersonWithGradingAndRim(sourceCanvas, iw, ih) {
+        const cw = el.personCanvas.width;
+        const ch = el.personCanvas.height;
+        personCtx.save();
+        personCtx.clearRect(0, 0, cw, ch);
+
+        const imgRatio = iw / ih;
+        const canvasRatio = cw / ch;
+        let baseW, baseH;
+        if (imgRatio > canvasRatio) {
+          baseH = ch; baseW = ch * imgRatio;
+        } else {
+          baseW = cw; baseH = cw / imgRatio;
+        }
+
+        const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
+        const flipX = settings.mirrorEnabled ? -1 : 1;
+        const brightness = Math.max(0.7, Math.min(1.25, Number(settings.bgBrightness ?? 0.92)));
+        const contrast = Math.max(0.85, Math.min(1.35, Number(settings.bgContrast ?? 1.08)));
+
+        personCtx.translate(cw / 2, ch / 2);
+        personCtx.scale(flipX * zoom, zoom);
+
+        personCtx.filter = `contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
+        personCtx.drawImage(sourceCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+        personCtx.filter = 'none';
+
+        if (settings.bgPreset === 'neon' || settings.bgPreset === 'gaming') {
+          personCtx.save();
+          personCtx.globalCompositeOperation = 'destination-over';
+          personCtx.shadowBlur = 11;
+          personCtx.shadowOffsetY = 0;
+
+          personCtx.shadowColor = 'rgba(192, 132, 252, 0.48)';
+          personCtx.shadowOffsetX = -4 * flipX;
+          personCtx.drawImage(sourceCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+
+          personCtx.shadowColor = 'rgba(56, 189, 248, 0.44)';
+          personCtx.shadowOffsetX = 4 * flipX;
+          personCtx.drawImage(sourceCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+          personCtx.restore();
+        } else if (settings.bgPreset === 'stage') {
+          personCtx.save();
+          personCtx.globalCompositeOperation = 'destination-over';
+          personCtx.shadowBlur = 12;
+          personCtx.shadowOffsetX = 0;
+          personCtx.shadowOffsetY = -2;
+          personCtx.shadowColor = 'rgba(251, 191, 36, 0.36)';
+          personCtx.drawImage(sourceCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+          personCtx.restore();
+        }
+
+        personCtx.restore();
+      }
+
+      function processChromaKeyFrame() {
+        const video = el.cameraVideo;
+        if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        // Skala kerja ringan (maks lebar 480px) agar mulus di HP Android
+        const ww = Math.min(480, vw);
+        const wh = Math.max(120, Math.round(ww * (vh / vw)));
+        if (chromaWorkCanvas.width !== ww || chromaWorkCanvas.height !== wh) {
+          chromaWorkCanvas.width = ww;
+          chromaWorkCanvas.height = wh;
+        }
+
+        chromaWorkCtx.drawImage(video, 0, 0, ww, wh);
+        const frame = chromaWorkCtx.getImageData(0, 0, ww, wh);
+        const d = frame.data;
+
+        const keyRgb = hexToRgb(settings.chromaColor);
+        const keyYcc = rgbToYCbCr(keyRgb.r, keyRgb.g, keyRgb.b);
+        const sim = Math.max(0.05, Math.min(0.6, Number(settings.chromaSimilarity ?? 0.25)));
+        const smooth = Math.max(0.01, Math.min(0.3, Number(settings.chromaSmoothness ?? 0.08)));
+        const spillStrength = Math.max(0, Math.min(1, Number(settings.chromaSpill ?? 0.4)));
+        const high = sim + smooth;
+        const spillRange = smooth + 0.22;
+
+        // Kunci kroma berbasis YCbCr (tahan bayangan terang/gelap di tembok ungu) + sedikit RGB
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i];
+          const g = d[i + 1];
+          const b = d[i + 2];
+
+          const y = 0.299 * r + 0.587 * g + 0.114 * b;
+          const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+          const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+
+          const dCb = (cb - keyYcc.cb) / 145;
+          const dCr = (cr - keyYcc.cr) / 145;
+          const dY = (y - keyYcc.y) / 255;
+          const chromaDist = Math.sqrt(dCb * dCb + dCr * dCr + (dY * dY) * 0.14);
+
+          if (chromaDist <= sim) {
+            d[i + 3] = 0;
+            continue;
+          }
+
+          if (chromaDist < high) {
+            const t = (chromaDist - sim) / smooth;
+            // Smoothstep agar tepi rambut & bahu halus tanpa bergerigi
+            d[i + 3] = Math.round((t * t * (3 - 2 * t)) * 255);
+          }
+
+          // Despill: kurangi pantulan warna kunci (ungu/hijau/biru) di tepi kulit, rambut & baju
+          if (spillStrength > 0 && chromaDist < sim + spillRange) {
+            const proximity = 1 - (chromaDist - sim) / spillRange;
+            const amount = Math.max(0, Math.min(1, proximity * spillStrength * 0.92));
+            if (amount > 0.01) {
+              // Tarik krominansi piksel ke arah luminansi netral agar pantulan ungu hilang alami
+              d[i] = Math.round(r + (y - r) * amount);
+              d[i + 1] = Math.round(g + (y - g) * amount);
+              d[i + 2] = Math.round(b + (y - b) * amount);
+            }
+          }
+        }
+
+        chromaWorkCtx.putImageData(frame, 0, 0);
+        drawPersonWithGradingAndRim(chromaWorkCanvas, ww, wh);
+      }
+
+      function openEyedropper() {
+        if (!mediaStream) {
+          addLog('Aktifkan kamera dulu untuk mengambil warna tembok.', 'error');
+          startCamera();
+          return;
+        }
+        eyedropperActive = true;
+        closeDrawer();
+        el.eyedropperOverlay.classList.add('active');
+        el.eyedropperReticle.style.display = 'none';
+        syncAllHudUI();
+      }
+
+      function closeEyedropper(reopenDrawer = true) {
+        eyedropperActive = false;
+        el.eyedropperOverlay.classList.remove('active');
+        el.eyedropperReticle.style.display = 'none';
+        syncAllHudUI();
+        if (reopenDrawer) openDrawer(true);
+      }
+
+      function sampleWallColorAtClientPoint(clientX, clientY) {
+        const video = el.cameraVideo;
+        if (!video || !video.videoWidth || !video.videoHeight) return null;
+
+        const rect = video.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
+
+        // Mapping balik koordinat ketukan layar -> piksel asli frame video (memperhitungkan cover, mirror & zoom)
+        let nx = (clientX - rect.left) / rect.width - 0.5;
+        let ny = (clientY - rect.top) / rect.height - 0.5;
+        nx /= zoom;
+        ny /= zoom;
+        if (settings.mirrorEnabled) nx = -nx;
+
+        const videoRatio = vw / vh;
+        const viewRatio = rect.width / rect.height;
+        let drawW = vw;
+        let drawH = vh;
+        if (videoRatio > viewRatio) {
+          drawW = vh * viewRatio;
+        } else {
+          drawH = vw / viewRatio;
+        }
+
+        const sx = Math.max(0, Math.min(vw - 1, Math.round(vw / 2 + nx * drawW)));
+        const sy = Math.max(0, Math.min(vh - 1, Math.round(vh / 2 + ny * drawH)));
+
+        const patch = 11;
+        const half = Math.floor(patch / 2);
+        const x0 = Math.max(0, Math.min(vw - patch, sx - half));
+        const y0 = Math.max(0, Math.min(vh - patch, sy - half));
+
+        if (sampleCanvas.width !== patch || sampleCanvas.height !== patch) {
+          sampleCanvas.width = patch;
+          sampleCanvas.height = patch;
+        }
+        sampleCtx.drawImage(video, x0, y0, patch, patch, 0, 0, patch, patch);
+        const data = sampleCtx.getImageData(0, 0, patch, patch).data;
+
+        let sumR = 0, sumG = 0, sumB = 0, count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sumR += data[i];
+          sumG += data[i + 1];
+          sumB += data[i + 2];
+          count += 1;
+        }
+        if (count === 0) return null;
+        return rgbToHex(sumR / count, sumG / count, sumB / count);
+      }
 
       function onSegmentationResults(results) {
         if (!settings.bgRemoveEnabled || !mediaStream) return;
@@ -3390,59 +3892,7 @@
         cutoutCtx.drawImage(img, 0, 0, iw, ih);
         cutoutCtx.restore();
 
-        personCtx.save();
-        personCtx.clearRect(0, 0, cw, ch);
-
-        const imgRatio = iw / ih;
-        const canvasRatio = cw / ch;
-        let baseW, baseH;
-        // Mode cover agar potongan badan penuh tanpa bar hitam
-        if (imgRatio > canvasRatio) {
-          baseH = ch; baseW = ch * imgRatio;
-        } else {
-          baseW = cw; baseH = cw / imgRatio;
-        }
-
-        const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
-        const flipX = settings.mirrorEnabled ? -1 : 1;
-        const brightness = Math.max(0.7, Math.min(1.25, Number(settings.bgBrightness ?? 0.92)));
-        const contrast = Math.max(0.85, Math.min(1.35, Number(settings.bgContrast ?? 1.08)));
-
-        personCtx.translate(cw / 2, ch / 2);
-        personCtx.scale(flipX * zoom, zoom);
-
-        // 4. Color grading real-time dari slider Brightness & Contrast
-        personCtx.filter = `contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
-        personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
-        personCtx.filter = 'none';
-
-        // 5. Rim light tipis di tepi badan (ungu lembut kiri + biru lembut kanan) agar menyatu di Studio Gaming Neon
-        if (settings.bgPreset === 'neon' || settings.bgPreset === 'gaming') {
-          personCtx.save();
-          personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 11;
-          personCtx.shadowOffsetY = 0;
-
-          personCtx.shadowColor = 'rgba(192, 132, 252, 0.48)';
-          personCtx.shadowOffsetX = -4 * flipX;
-          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
-
-          personCtx.shadowColor = 'rgba(56, 189, 248, 0.44)';
-          personCtx.shadowOffsetX = 4 * flipX;
-          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
-          personCtx.restore();
-        } else if (settings.bgPreset === 'stage') {
-          personCtx.save();
-          personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 12;
-          personCtx.shadowOffsetX = 0;
-          personCtx.shadowOffsetY = -2;
-          personCtx.shadowColor = 'rgba(251, 191, 36, 0.36)';
-          personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
-          personCtx.restore();
-        }
-
-        personCtx.restore();
+        drawPersonWithGradingAndRim(cutoutCanvas, iw, ih);
       }
 
       async function initSelfieSegmentation() {
@@ -3483,10 +3933,14 @@
       function startSegLoop() {
         if (segLoopId != null) return;
         const tick = async () => {
-          if (!settings.bgRemoveEnabled || !mediaStream || !segReady) { segLoopId = null; return; }
-          if (!isProcessingSeg && el.cameraVideo.readyState >= 2 && el.cameraVideo.videoWidth > 0) {
-            isProcessingSeg = true;
-            try { await selfieSegmentation.send({ image: el.cameraVideo }); } catch (_) {} finally { isProcessingSeg = false; }
+          if (!settings.bgRemoveEnabled || !mediaStream) { segLoopId = null; return; }
+          if (!eyedropperActive && el.cameraVideo.readyState >= 2 && el.cameraVideo.videoWidth > 0) {
+            if (settings.bgMethod === 'chromakey') {
+              try { processChromaKeyFrame(); } catch (_) {}
+            } else if (segReady && !isProcessingSeg) {
+              isProcessingSeg = true;
+              try { await selfieSegmentation.send({ image: el.cameraVideo }); } catch (_) {} finally { isProcessingSeg = false; }
+            }
           }
           segLoopId = requestAnimationFrame(tick);
         };
@@ -3500,6 +3954,19 @@
           syncAllHudUI();
           return;
         }
+        renderStaticBackgroundLayer();
+        syncAllHudUI();
+
+        if (settings.bgMethod === 'chromakey') {
+          if (mediaStream) {
+            el.bgModelStatus.textContent = 'Chroma Key Aktif';
+            startSegLoop();
+          } else {
+            el.bgModelStatus.textContent = 'Menunggu Kamera';
+          }
+          return;
+        }
+
         const ok = await initSelfieSegmentation();
         if (!ok) {
           settings.bgRemoveEnabled = false;
@@ -3507,8 +3974,6 @@
           syncBgUI();
           return;
         }
-        renderStaticBackgroundLayer();
-        syncAllHudUI();
         if (mediaStream) { el.bgModelStatus.textContent = 'AI Aktif'; startSegLoop(); }
         else { el.bgModelStatus.textContent = 'Menunggu Kamera'; }
       }
@@ -4464,6 +4929,107 @@
         saveSettings();
         syncBgUI();
         addLog('Kalibrasi AI direset ke default (Threshold 0.58, Feather 1px, Erode 2px, Brightness 0.92, Contrast 1.08).', 'status');
+      });
+
+      // Mode Pemisahan Badan: AI MediaPipe vs Chroma Key Multi-Warna
+      function switchBgMethod(method) {
+        settings.bgMethod = method === 'chromakey' ? 'chromakey' : 'mediapipe';
+        saveSettings();
+        syncBgUI();
+        if (settings.bgRemoveEnabled) {
+          ensureSegmentationAndStart();
+        }
+        addLog(
+          settings.bgMethod === 'chromakey'
+            ? `Mode Pemisahan: Chroma Key (${settings.chromaColor})`
+            : 'Mode Pemisahan: AI MediaPipe (Tanpa Kunci Kroma)',
+          'status'
+        );
+      }
+
+      el.methodMediaPipeBtn.addEventListener('click', () => switchBgMethod('mediapipe'));
+      el.methodChromaKeyBtn.addEventListener('click', () => switchBgMethod('chromakey'));
+
+      el.chromaColorInput.addEventListener('input', () => {
+        const hex = normalizeHexColor(el.chromaColorInput.value);
+        settings.chromaColor = hex;
+        el.chromaHexBadge.textContent = hex;
+        el.chromaPresetButtons.forEach((btn) => {
+          btn.classList.toggle('active', normalizeHexColor(btn.dataset.chromaPreset) === hex);
+        });
+        saveSettings();
+      });
+
+      el.chromaPresetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hex = normalizeHexColor(btn.dataset.chromaPreset);
+          settings.chromaColor = hex;
+          saveSettings();
+          syncBgUI();
+          addLog(`Warna Kunci Kroma: ${btn.textContent.trim()} (${hex})`, 'status');
+        });
+      });
+
+      el.chromaSimilaritySlider.addEventListener('input', () => {
+        const val = Math.max(0.05, Math.min(0.6, Number(el.chromaSimilaritySlider.value) || 0.25));
+        settings.chromaSimilarity = val;
+        el.chromaSimilarityVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.chromaSmoothnessSlider.addEventListener('input', () => {
+        const val = Math.max(0.01, Math.min(0.3, Number(el.chromaSmoothnessSlider.value) || 0.08));
+        settings.chromaSmoothness = val;
+        el.chromaSmoothnessVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.chromaSpillSlider.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(1, Number(el.chromaSpillSlider.value)));
+        settings.chromaSpill = val;
+        el.chromaSpillVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.resetChromaBtn.addEventListener('click', () => {
+        settings.chromaColor = '#7b2cbf';
+        settings.chromaSimilarity = 0.25;
+        settings.chromaSmoothness = 0.08;
+        settings.chromaSpill = 0.4;
+        saveSettings();
+        syncBgUI();
+        addLog('Chroma Key direset ke default (Ungu #7b2cbf, Similarity 0.25, Smoothness 0.08, Spill 0.40).', 'status');
+      });
+
+      el.eyedropperBtn.addEventListener('click', openEyedropper);
+      el.cancelEyedropperBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeEyedropper(true);
+      });
+
+      el.eyedropperOverlay.addEventListener('click', (e) => {
+        if (e.target === el.cancelEyedropperBtn) return;
+        const picked = sampleWallColorAtClientPoint(e.clientX, e.clientY);
+        if (!picked) {
+          addLog('Gagal mengambil warna dari kamera — pastikan kamera sudah aktif.', 'error');
+          closeEyedropper(true);
+          return;
+        }
+        el.eyedropperReticle.style.left = `${e.clientX}px`;
+        el.eyedropperReticle.style.top = `${e.clientY}px`;
+        el.eyedropperReticle.style.background = picked;
+        el.eyedropperReticle.style.display = 'block';
+
+        settings.chromaColor = picked;
+        settings.bgMethod = 'chromakey';
+        saveSettings();
+        addLog(`🎨 Warna tembok diambil dari kamera: ${picked}`, 'status');
+
+        setTimeout(() => {
+          closeEyedropper(true);
+          syncBgUI();
+          if (settings.bgRemoveEnabled) ensureSegmentationAndStart();
+        }, 260);
       });
 
       // TikTok Live Controls
