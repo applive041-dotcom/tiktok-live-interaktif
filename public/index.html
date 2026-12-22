@@ -456,9 +456,9 @@
     .hud-top-left {
       position: absolute;
       top: calc(var(--safe-top) + 12px);
-      left: 8px;
+      left: 10px;
       z-index: 12;
-      max-width: 47vw;
+      max-width: 44vw;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -468,12 +468,11 @@
 
     .live-status-pill {
       display: inline-flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 6px 8px;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
       border-radius: 10px;
-      background: rgba(16, 17, 24, 0.8);
+      background: rgba(16, 17, 24, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -490,7 +489,7 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
-      max-width: 132px;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -585,8 +584,9 @@
       max-width: 48vw;
       padding: 6px 8px;
       border-radius: 12px;
+      font-size: 11px;
       background:
-        linear-gradient(155deg, rgba(16, 10, 26, 0.84), rgba(24, 10, 22, 0.84)) padding-box,
+        linear-gradient(155deg, rgba(16, 10, 26, 0.86), rgba(24, 10, 22, 0.86)) padding-box,
         linear-gradient(135deg, #f43f5e, #a855f7, #22d3ee) border-box;
       border: 1.5px solid transparent;
       backdrop-filter: blur(12px);
@@ -621,7 +621,7 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      font-size: clamp(9.2px, 2.6vw, 11px);
+      font-size: clamp(9px, 2.6vw, 11px);
       font-weight: 600;
       line-height: 1.28;
       color: rgba(255, 255, 255, 0.96);
@@ -829,18 +829,19 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 9px;
+      padding: 6px 8px;
       border-radius: 9px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(24, 26, 36, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: #f4f4f5;
-      font-size: 11px;
+      font-size: 10.8px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
@@ -850,12 +851,12 @@
     .quick-btn.is-accent { border-color: rgba(192, 132, 252, 0.55); background: rgba(88, 28, 135, 0.52); color: #f3e8ff; }
 
     .quick-gear-btn {
-      padding: 6px 9px;
+      padding: 6px 8px;
       border-radius: 9px;
       border: 1px solid rgba(34, 211, 238, 0.42);
       background: rgba(14, 16, 26, 0.82);
       color: #67e8f9;
-      font-size: 11px;
+      font-size: 10.8px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -863,6 +864,7 @@
       cursor: pointer;
       font-family: inherit;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .mini-log {
@@ -1379,18 +1381,19 @@
       <div id="giftGlow" class="gift-glow"></div>
       <div id="clubBorderOverlay" class="club-border-overlay"></div>
 
-      <!-- POJOK KIRI ATAS (PERSIS FOTO REFERENSI) -->
+      <!-- POJOK KIRI ATAS (RINGKAS — CONNECTED DI BARIS BARU AGAR TIDAK MENUTUPI KOTAK KANAN ATAS) -->
       <div class="hud-top-left">
         <button id="topStatusPill" type="button" class="live-status-pill" title="Buka pengaturan koneksi TikTok Live">
           <span class="status-part">
             <span id="liveDot" class="status-dot offline"></span>
             <span id="liveText">Menunggu Live</span>
           </span>
-          <span id="connBadge" class="conn-badge">
-            <span id="connDot" class="status-dot online" style="width:6px;height:6px;"></span>
-            <span id="connText">Connected</span>
-          </span>
         </button>
+
+        <span id="connBadge" class="conn-badge">
+          <span id="connDot" class="status-dot online" style="width:6px;height:6px;"></span>
+          <span id="connText">Connected</span>
+        </span>
 
         <button id="deviceRoleChip" type="button" class="hud-chip" title="Ketuk untuk membuka panel pengaturan lengkap">
           HP 1 • Kamera Aktif
@@ -1710,24 +1713,49 @@
               <input id="bgImageInput" type="file" accept="image/*" />
               <div id="bgImageStatus" class="file-status">Belum ada gambar custom (memakai preset)</div>
             </div>
-            <div class="field">
+            <!-- Pengaturan Pemisahan Badan (Kalibrasi AI Real-Time) -->
+            <div class="file-card" style="gap: 9px; border-color: rgba(34, 211, 238, 0.28);">
               <div class="card-header">
-                <label class="field-label" for="bgSensitivitySlider">Sensitivitas Pemisahan (0.50 - 0.95)</label>
-                <button id="resetBgSensitivityBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 0.75</button>
+                <span class="card-title" style="color: var(--cyan);">Pengaturan Pemisahan Badan (Kalibrasi AI)</span>
+                <button id="resetCalibrationBtn" type="button" class="btn btn-sm" style="padding:3px 8px;font-size:10.5px;">Reset Kalibrasi</button>
               </div>
-              <div class="slider-row">
-                <input id="bgSensitivitySlider" type="range" min="0.50" max="0.95" step="0.01" value="0.75" />
-                <span id="bgSensitivityVal" class="mono-val">0.75</span>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="bgThresholdSlider">Ketajaman / Potong Tepi (Threshold)</label>
+                  <span id="bgThresholdVal" class="mono-val">0.58</span>
+                </div>
+                <input id="bgThresholdSlider" type="range" min="0.25" max="0.85" step="0.01" value="0.58" />
               </div>
-            </div>
-            <div class="field">
-              <div class="card-header">
-                <label class="field-label" for="bgFeatherSlider">Kehalusan Tepi / Feather (px)</label>
-                <button id="resetBgFeatherBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 1.5px</button>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="bgFeatherSlider">Haluskan Tepi (Feather/Blur)</label>
+                  <span id="bgFeatherVal" class="mono-val">1px</span>
+                </div>
+                <input id="bgFeatherSlider" type="range" min="0" max="5" step="0.5" value="1" />
               </div>
-              <div class="slider-row">
-                <input id="bgFeatherSlider" type="range" min="0" max="10" step="0.5" value="1.5" />
-                <span id="bgFeatherVal" class="mono-val">1.5px</span>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="bgErodeSlider">Tarik Tepi ke Dalam (Erode/Shrink)</label>
+                  <span id="bgErodeVal" class="mono-val">2px</span>
+                </div>
+                <input id="bgErodeSlider" type="range" min="0" max="6" step="1" value="2" />
+              </div>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="bgBrightnessSlider">Kecerahan Badan (Brightness)</label>
+                  <span id="bgBrightnessVal" class="mono-val">0.92</span>
+                </div>
+                <input id="bgBrightnessSlider" type="range" min="0.70" max="1.25" step="0.01" value="0.92" />
+              </div>
+              <div class="field">
+                <div class="card-header">
+                  <label class="field-label" for="bgContrastSlider">Kontras (Contrast)</label>
+                  <span id="bgContrastVal" class="mono-val">1.08</span>
+                </div>
+                <input id="bgContrastSlider" type="range" min="0.85" max="1.35" step="0.01" value="1.08" />
+              </div>
+              <div class="helper-note">
+                Geser real-time saat kamera aktif: naikkan <strong>Threshold</strong> &amp; <strong>Erode</strong> jika sisa tembok/AC masih terlihat, lalu atur <strong>Brightness/Contrast</strong> agar menyatu dengan Studio Gaming Neon.
               </div>
             </div>
           </div>
@@ -1973,8 +2001,11 @@
         cameraZoom: 100,
         bgRemoveEnabled: false,
         bgPreset: 'neon',
-        bgSensitivity: 0.75,
-        bgFeather: 1.5,
+        bgThreshold: 0.58,
+        bgFeather: 1,
+        bgErode: 2,
+        bgBrightness: 0.92,
+        bgContrast: 1.08,
         username: '',
         ttsVoice: 'id-ID-GadisNeural',
         giftVoiceEnabled: true,
@@ -2075,12 +2106,17 @@
         bgImageInput: document.getElementById('bgImageInput'),
         bgImageStatus: document.getElementById('bgImageStatus'),
         clearBgImageBtn: document.getElementById('clearBgImageBtn'),
-        bgSensitivitySlider: document.getElementById('bgSensitivitySlider'),
-        bgSensitivityVal: document.getElementById('bgSensitivityVal'),
-        resetBgSensitivityBtn: document.getElementById('resetBgSensitivityBtn'),
+        resetCalibrationBtn: document.getElementById('resetCalibrationBtn'),
+        bgThresholdSlider: document.getElementById('bgThresholdSlider'),
+        bgThresholdVal: document.getElementById('bgThresholdVal'),
         bgFeatherSlider: document.getElementById('bgFeatherSlider'),
         bgFeatherVal: document.getElementById('bgFeatherVal'),
-        resetBgFeatherBtn: document.getElementById('resetBgFeatherBtn'),
+        bgErodeSlider: document.getElementById('bgErodeSlider'),
+        bgErodeVal: document.getElementById('bgErodeVal'),
+        bgBrightnessSlider: document.getElementById('bgBrightnessSlider'),
+        bgBrightnessVal: document.getElementById('bgBrightnessVal'),
+        bgContrastSlider: document.getElementById('bgContrastSlider'),
+        bgContrastVal: document.getElementById('bgContrastVal'),
         videoGiftCard: document.getElementById('videoGiftCard'),
         videoQueueBadge: document.getElementById('videoQueueBadge'),
         toggleGiftVideoAudioBtn: document.getElementById('toggleGiftVideoAudioBtn'),
@@ -3209,21 +3245,40 @@
         el.toggleBgRemoveBtn.classList.toggle('active-bg', Boolean(settings.bgRemoveEnabled));
         el.bgRemoveStateBadge.textContent = settings.bgRemoveEnabled ? 'ON' : 'OFF';
 
-        const sens = Math.max(0.5, Math.min(0.95, Number(settings.bgSensitivity) || 0.75));
-        settings.bgSensitivity = sens;
-        el.bgSensitivitySlider.value = sens.toFixed(2);
-        el.bgSensitivityVal.textContent = sens.toFixed(2);
+        const threshold = Math.max(0.25, Math.min(0.85, Number(settings.bgThreshold ?? 0.58)));
+        settings.bgThreshold = threshold;
+        el.bgThresholdSlider.value = threshold.toFixed(2);
+        el.bgThresholdVal.textContent = threshold.toFixed(2);
 
-        const feather = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 1.5)));
+        const feather = Math.max(0, Math.min(5, Number(settings.bgFeather ?? 1)));
         settings.bgFeather = feather;
         el.bgFeatherSlider.value = String(feather);
         el.bgFeatherVal.textContent = `${feather}px`;
+
+        const erode = Math.max(0, Math.min(6, Math.round(Number(settings.bgErode ?? 2))));
+        settings.bgErode = erode;
+        el.bgErodeSlider.value = String(erode);
+        el.bgErodeVal.textContent = `${erode}px`;
+
+        const brightness = Math.max(0.7, Math.min(1.25, Number(settings.bgBrightness ?? 0.92)));
+        settings.bgBrightness = brightness;
+        el.bgBrightnessSlider.value = brightness.toFixed(2);
+        el.bgBrightnessVal.textContent = brightness.toFixed(2);
+
+        const contrast = Math.max(0.85, Math.min(1.35, Number(settings.bgContrast ?? 1.08)));
+        settings.bgContrast = contrast;
+        el.bgContrastSlider.value = contrast.toFixed(2);
+        el.bgContrastVal.textContent = contrast.toFixed(2);
 
         el.bgPresetButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.preset === settings.bgPreset));
 
         renderStaticBackgroundLayer();
         syncAllHudUI();
       }
+
+      // Reusable buffer untuk erosi mask yang cepat di HP
+      let maskAlphaBuf = new Uint8Array(0);
+      let maskTempBuf = new Uint8Array(0);
 
       function onSegmentationResults(results) {
         if (!settings.bgRemoveEnabled || !mediaStream) return;
@@ -3242,50 +3297,81 @@
           rawMaskCanvas.width = mw; rawMaskCanvas.height = mh;
           blurMaskCanvas.width = mw; blurMaskCanvas.height = mh;
         }
+        const totalPx = mw * mh;
+        if (maskAlphaBuf.length !== totalPx) {
+          maskAlphaBuf = new Uint8Array(totalPx);
+          maskTempBuf = new Uint8Array(totalPx);
+        }
 
         rawMaskCtx.clearRect(0, 0, mw, mh);
         rawMaskCtx.drawImage(mask, 0, 0, mw, mh);
 
-        const sens = Math.max(0.5, Math.min(0.95, Number(settings.bgSensitivity) || 0.75));
-        const threshold = Math.max(0.32, Math.min(0.88, 1.0 - sens * 0.52));
-        const softSpan = 0.1;
-        const low = Math.max(0, threshold - softSpan * 0.5);
-        const high = Math.min(1, threshold + softSpan * 0.5);
+        // 1. Threshold langsung dari slider (piksel < threshold dibuat transparan total = 0)
+        const threshold = Math.max(0.25, Math.min(0.85, Number(settings.bgThreshold ?? 0.58)));
+        const softEdge = 0.07;
+        const high = Math.min(1, threshold + softEdge);
 
         const imgData = rawMaskCtx.getImageData(0, 0, mw, mh);
         const d = imgData.data;
-        const alphaBuf = new Uint8Array(mw * mh);
         for (let i = 0, p = 0; i < d.length; i += 4, p++) {
           const conf = d[i] / 255;
           let alpha = 0;
           if (conf >= high) alpha = 255;
-          else if (conf > low) alpha = Math.round(((conf - low) / (high - low)) * 255);
-          alphaBuf[p] = alpha;
+          else if (conf > threshold) alpha = Math.round(((conf - threshold) / (high - threshold)) * 255);
+          maskAlphaBuf[p] = alpha;
         }
 
-        // Pembersihan tepi 1px (erosi tipis) untuk menghilangkan sisa aura tembok putih di sekitar kepala/bahu
-        for (let y = 0; y < mh; y++) {
-          for (let x = 0; x < mw; x++) {
-            const p = y * mw + x;
-            const idx = p * 4;
-            let a = alphaBuf[p];
-            if (a > 0 && x > 0 && x < mw - 1 && y > 0 && y < mh - 1) {
-              const minNeighbor = Math.min(
-                alphaBuf[p - 1],
-                alphaBuf[p + 1],
-                alphaBuf[p - mw],
-                alphaBuf[p + mw]
-              );
-              if (minNeighbor === 0 && a < 235) a = 0;
-              else if (minNeighbor < a) a = Math.round(a * 0.65 + minNeighbor * 0.35);
+        // 2. Tarik Tepi ke Dalam (Erode/Shrink) — separable min filter 2-pass yang ringan di HP
+        const erodePx = Math.max(0, Math.min(6, Math.round(Number(settings.bgErode ?? 2))));
+        let finalAlpha = maskAlphaBuf;
+        if (erodePx > 0) {
+          // Horizontal pass
+          for (let y = 0; y < mh; y++) {
+            const row = y * mw;
+            for (let x = 0; x < mw; x++) {
+              const x0 = Math.max(0, x - erodePx);
+              const x1 = Math.min(mw - 1, x + erodePx);
+              let minVal = 255;
+              for (let xx = x0; xx <= x1; xx++) {
+                const v = maskAlphaBuf[row + xx];
+                if (v < minVal) {
+                  minVal = v;
+                  if (minVal === 0) break;
+                }
+              }
+              maskTempBuf[row + x] = minVal;
             }
-            d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; d[idx + 3] = a;
           }
+          // Vertical pass
+          for (let y = 0; y < mh; y++) {
+            const y0 = Math.max(0, y - erodePx);
+            const y1 = Math.min(mh - 1, y + erodePx);
+            const row = y * mw;
+            for (let x = 0; x < mw; x++) {
+              let minVal = 255;
+              for (let yy = y0; yy <= y1; yy++) {
+                const v = maskTempBuf[yy * mw + x];
+                if (v < minVal) {
+                  minVal = v;
+                  if (minVal === 0) break;
+                }
+              }
+              maskAlphaBuf[row + x] = minVal;
+            }
+          }
+          finalAlpha = maskAlphaBuf;
+        }
+
+        for (let p = 0, i = 0; p < totalPx; p++, i += 4) {
+          d[i] = 255;
+          d[i + 1] = 255;
+          d[i + 2] = 255;
+          d[i + 3] = finalAlpha[p];
         }
         rawMaskCtx.putImageData(imgData, 0, 0);
 
-        // Feathering tipis default 1.5px agar tidak muncul aura putih lebar
-        const featherPx = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 1.5)));
+        // 3. Feathering tipis dari slider (0px - 5px, default 1px) agar tanpa aura putih lebar
+        const featherPx = Math.max(0, Math.min(5, Number(settings.bgFeather ?? 1)));
         blurMaskCtx.save();
         blurMaskCtx.clearRect(0, 0, mw, mh);
         blurMaskCtx.filter = featherPx > 0 ? `blur(${featherPx}px)` : 'none';
@@ -3319,36 +3405,36 @@
 
         const zoom = Math.max(50, Math.min(150, Number(settings.cameraZoom) || 100)) / 100;
         const flipX = settings.mirrorEnabled ? -1 : 1;
+        const brightness = Math.max(0.7, Math.min(1.25, Number(settings.bgBrightness ?? 0.92)));
+        const contrast = Math.max(0.85, Math.min(1.35, Number(settings.bgContrast ?? 1.08)));
 
         personCtx.translate(cw / 2, ch / 2);
         personCtx.scale(flipX * zoom, zoom);
 
-        // Color grading tipis agar kulit & baju menyatu natural dengan ruangan studio gelap
-        personCtx.filter = 'contrast(1.06) brightness(0.95)';
+        // 4. Color grading real-time dari slider Brightness & Contrast
+        personCtx.filter = `contrast(${contrast.toFixed(2)}) brightness(${brightness.toFixed(2)})`;
         personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
         personCtx.filter = 'none';
 
-        // Rim light tipis di tepi badan (ungu lembut kiri + biru lembut kanan) agar menyatu di Studio Gaming Neon
+        // 5. Rim light tipis di tepi badan (ungu lembut kiri + biru lembut kanan) agar menyatu di Studio Gaming Neon
         if (settings.bgPreset === 'neon' || settings.bgPreset === 'gaming') {
           personCtx.save();
           personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 12;
+          personCtx.shadowBlur = 11;
           personCtx.shadowOffsetY = 0;
 
-          // Sisi kiri layar: ungu lembut
-          personCtx.shadowColor = 'rgba(192, 132, 252, 0.50)';
+          personCtx.shadowColor = 'rgba(192, 132, 252, 0.48)';
           personCtx.shadowOffsetX = -4 * flipX;
           personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
 
-          // Sisi kanan layar: biru lembut
-          personCtx.shadowColor = 'rgba(56, 189, 248, 0.46)';
+          personCtx.shadowColor = 'rgba(56, 189, 248, 0.44)';
           personCtx.shadowOffsetX = 4 * flipX;
           personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
           personCtx.restore();
         } else if (settings.bgPreset === 'stage') {
           personCtx.save();
           personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 13;
+          personCtx.shadowBlur = 12;
           personCtx.shadowOffsetX = 0;
           personCtx.shadowOffsetY = -2;
           personCtx.shadowColor = 'rgba(251, 191, 36, 0.36)';
@@ -4334,26 +4420,50 @@
         syncBgUI();
       });
 
-      el.bgSensitivitySlider.addEventListener('input', () => {
-        const val = Math.max(0.5, Math.min(0.95, Number(el.bgSensitivitySlider.value) || 0.75));
-        settings.bgSensitivity = val;
-        el.bgSensitivityVal.textContent = val.toFixed(2);
+      el.bgThresholdSlider.addEventListener('input', () => {
+        const val = Math.max(0.25, Math.min(0.85, Number(el.bgThresholdSlider.value) || 0.58));
+        settings.bgThreshold = val;
+        el.bgThresholdVal.textContent = val.toFixed(2);
         saveSettings();
       });
 
-      el.resetBgSensitivityBtn.addEventListener('click', () => {
-        settings.bgSensitivity = 0.75; saveSettings(); syncBgUI();
-      });
-
       el.bgFeatherSlider.addEventListener('input', () => {
-        const val = Math.max(0, Math.min(10, Number(el.bgFeatherSlider.value)));
+        const val = Math.max(0, Math.min(5, Number(el.bgFeatherSlider.value)));
         settings.bgFeather = val;
         el.bgFeatherVal.textContent = `${val}px`;
         saveSettings();
       });
 
-      el.resetBgFeatherBtn.addEventListener('click', () => {
-        settings.bgFeather = 1.5; saveSettings(); syncBgUI();
+      el.bgErodeSlider.addEventListener('input', () => {
+        const val = Math.max(0, Math.min(6, Math.round(Number(el.bgErodeSlider.value) || 0)));
+        settings.bgErode = val;
+        el.bgErodeVal.textContent = `${val}px`;
+        saveSettings();
+      });
+
+      el.bgBrightnessSlider.addEventListener('input', () => {
+        const val = Math.max(0.7, Math.min(1.25, Number(el.bgBrightnessSlider.value) || 0.92));
+        settings.bgBrightness = val;
+        el.bgBrightnessVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.bgContrastSlider.addEventListener('input', () => {
+        const val = Math.max(0.85, Math.min(1.35, Number(el.bgContrastSlider.value) || 1.08));
+        settings.bgContrast = val;
+        el.bgContrastVal.textContent = val.toFixed(2);
+        saveSettings();
+      });
+
+      el.resetCalibrationBtn.addEventListener('click', () => {
+        settings.bgThreshold = 0.58;
+        settings.bgFeather = 1;
+        settings.bgErode = 2;
+        settings.bgBrightness = 0.92;
+        settings.bgContrast = 1.08;
+        saveSettings();
+        syncBgUI();
+        addLog('Kalibrasi AI direset ke default (Threshold 0.58, Feather 1px, Erode 2px, Brightness 0.92, Contrast 1.08).', 'status');
       });
 
       // TikTok Live Controls
