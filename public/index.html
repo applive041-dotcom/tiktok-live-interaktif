@@ -451,34 +451,37 @@
     }
 
     /* =========================
-       POJOK KIRI ATAS (PERSIS REFERENSI)
+       POJOK KIRI ATAS (RINGKAS — TIDAK MENABRAK KOTAK KANAN ATAS)
        ========================= */
     .hud-top-left {
       position: absolute;
-      top: calc(var(--safe-top) + 14px);
-      left: 12px;
+      top: calc(var(--safe-top) + 12px);
+      left: 8px;
       z-index: 12;
+      max-width: 47vw;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 7px;
+      gap: 6px;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
     .live-status-pill {
       display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 6px 5px 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 6px 8px;
       border-radius: 10px;
-      background: rgba(16, 17, 24, 0.78);
+      background: rgba(16, 17, 24, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
+      max-width: 100%;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
     }
 
@@ -487,7 +490,7 @@
       align-items: center;
       gap: 6px;
       white-space: nowrap;
-      max-width: 128px;
+      max-width: 132px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -576,11 +579,11 @@
     .gift-legend {
       position: absolute;
       top: calc(var(--safe-top) + 12px);
-      right: 10px;
-      z-index: 11;
+      right: 8px;
+      z-index: 13;
       width: max-content;
-      max-width: 58vw;
-      padding: 7px 10px;
+      max-width: 48vw;
+      padding: 6px 8px;
       border-radius: 12px;
       background:
         linear-gradient(155deg, rgba(16, 10, 26, 0.84), rgba(24, 10, 22, 0.84)) padding-box,
@@ -602,9 +605,9 @@
     }
 
     .gift-legend-title {
-      font-size: 8.6px;
+      font-size: clamp(8.2px, 2.35vw, 10px);
       font-weight: 800;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       color: #fecdd3;
       margin-bottom: 4px;
       display: flex;
@@ -618,9 +621,9 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      font-size: 9px;
+      font-size: clamp(9.2px, 2.6vw, 11px);
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.28;
       color: rgba(255, 255, 255, 0.96);
     }
 
@@ -805,7 +808,7 @@
       right: 0;
       bottom: 0;
       z-index: 12;
-      padding: 8px 12px calc(var(--safe-bottom) + 10px);
+      padding: 8px 0 calc(var(--safe-bottom) + 10px);
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -814,29 +817,26 @@
 
     .quick-rows {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .quick-row {
-      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
       align-items: center;
-      gap: 7px;
-      flex-wrap: nowrap;
+      gap: 6px;
+      width: 100%;
+      padding: 0 8px;
     }
 
     .quick-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 11px;
+      gap: 5px;
+      padding: 6px 9px;
       border-radius: 9px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(24, 26, 36, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: #f4f4f5;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
@@ -850,13 +850,12 @@
     .quick-btn.is-accent { border-color: rgba(192, 132, 252, 0.55); background: rgba(88, 28, 135, 0.52); color: #f3e8ff; }
 
     .quick-gear-btn {
-      margin-left: auto;
-      padding: 7px 10px;
+      padding: 6px 9px;
       border-radius: 9px;
       border: 1px solid rgba(34, 211, 238, 0.42);
       background: rgba(14, 16, 26, 0.82);
       color: #67e8f9;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -870,7 +869,7 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      padding-top: 2px;
+      padding: 2px 12px 0;
       font-size: 11px;
       line-height: 1.32;
       color: rgba(244, 244, 245, 0.88);
@@ -1446,53 +1445,49 @@
       <!-- PALING BAWAH: BARIS TOMBOL CEPAT & 2 BARIS LOG AKTIVITAS (PERSIS FOTO REFERENSI) -->
       <footer class="hud-bottom">
         <div class="quick-rows">
-          <div class="quick-row">
-            <button id="quickCamBtn" type="button" class="quick-btn" title="Aktifkan / ganti kamera depan & belakang">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
-                <circle cx="12" cy="13" r="3"></circle>
-              </svg>
-              <span id="quickCamLabel">Kamera: Depan</span>
-            </button>
+          <button id="quickCamBtn" type="button" class="quick-btn" title="Aktifkan / ganti kamera depan & belakang">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+            <span id="quickCamLabel">Kamera: Depan</span>
+          </button>
 
-            <button id="quickFlipBtn" type="button" class="quick-btn" title="Mirror / Flip kamera">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                <path d="M3 3v5h5"></path>
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-                <path d="M16 16h5v5"></path>
-              </svg>
-              <span>Flip</span>
-            </button>
-          </div>
+          <button id="quickFlipBtn" type="button" class="quick-btn" title="Mirror / Flip kamera">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+            <span>Flip</span>
+          </button>
 
-          <div class="quick-row">
-            <button id="quickBgBtn" type="button" class="quick-btn" title="Pengaturan Background Custom">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-              </svg>
-              <span id="quickBgLabel">Background: Custom</span>
-            </button>
+          <button id="quickBgBtn" type="button" class="quick-btn" title="Pengaturan Background Custom">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span id="quickBgLabel">Background: Custom</span>
+          </button>
 
-            <button id="quickSoundBtn" type="button" class="quick-btn" title="Aktifkan / Matikan Suara di HP ini">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-              <span id="quickSoundLabel">Suara: On</span>
-            </button>
+          <button id="quickSoundBtn" type="button" class="quick-btn" title="Aktifkan / Matikan Suara di HP ini">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span id="quickSoundLabel">Suara: On</span>
+          </button>
 
-            <button id="openDrawerBtn" type="button" class="quick-gear-btn" title="Buka Menu Lengkap">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-              Menu
-            </button>
-          </div>
+          <button id="openDrawerBtn" type="button" class="quick-gear-btn" title="Buka Menu Lengkap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            Menu
+          </button>
         </div>
 
         <div id="miniLog" class="mini-log" aria-live="polite">
@@ -1728,11 +1723,11 @@
             <div class="field">
               <div class="card-header">
                 <label class="field-label" for="bgFeatherSlider">Kehalusan Tepi / Feather (px)</label>
-                <button id="resetBgFeatherBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 3px</button>
+                <button id="resetBgFeatherBtn" type="button" class="btn btn-sm" style="padding:3px 7px;font-size:10.5px;">Reset 1.5px</button>
               </div>
               <div class="slider-row">
-                <input id="bgFeatherSlider" type="range" min="0" max="10" step="0.5" value="3" />
-                <span id="bgFeatherVal" class="mono-val">3px</span>
+                <input id="bgFeatherSlider" type="range" min="0" max="10" step="0.5" value="1.5" />
+                <span id="bgFeatherVal" class="mono-val">1.5px</span>
               </div>
             </div>
           </div>
@@ -1750,11 +1745,15 @@
               </div>
               <span class="role-hint">OFF = Bisu (muted) agar tidak bentrok dengan sapaan TTS • ON = Pakai suara asli video horor</span>
             </button>
-            <div class="row">
-              <div class="helper-note" style="flex:1;">
-                Default: <strong>Belakang Badan</strong> (z-index: 2 di belakang #personCanvas). Video diputar antre satu per satu sampai selesai lalu kembali mulus ke Studio Gaming Neon.
-              </div>
-              <button id="stopGiftVideoBtn" type="button" class="btn btn-sm btn-danger" style="flex-shrink:0;">Stop Video</button>
+            <div id="videoDbStatus" class="helper-note" style="color:#a7f3d0;">
+              💾 Penyimpanan Permanen (IndexedDB): memuat...
+            </div>
+            <div class="helper-note">
+              Default: <strong>Belakang Badan</strong> (z-index: 2 di belakang #personCanvas). Semua video tersimpan permanen di perangkat ini (tidak hilang saat refresh).
+            </div>
+            <div class="grid-2">
+              <button id="stopGiftVideoBtn" type="button" class="btn btn-sm btn-danger">Stop Video</button>
+              <button id="resetAllVideosBtn" type="button" class="btn btn-sm">Reset Semua Video</button>
             </div>
             <div id="videoSlotsContainer" class="video-slots-list"></div>
           </div>
@@ -1975,7 +1974,7 @@
         bgRemoveEnabled: false,
         bgPreset: 'neon',
         bgSensitivity: 0.75,
-        bgFeather: 3,
+        bgFeather: 1.5,
         username: '',
         ttsVoice: 'id-ID-GadisNeural',
         giftVoiceEnabled: true,
@@ -2086,7 +2085,9 @@
         videoQueueBadge: document.getElementById('videoQueueBadge'),
         toggleGiftVideoAudioBtn: document.getElementById('toggleGiftVideoAudioBtn'),
         giftVideoAudioStateBadge: document.getElementById('giftVideoAudioStateBadge'),
+        videoDbStatus: document.getElementById('videoDbStatus'),
         stopGiftVideoBtn: document.getElementById('stopGiftVideoBtn'),
+        resetAllVideosBtn: document.getElementById('resetAllVideosBtn'),
         videoSlotsContainer: document.getElementById('videoSlotsContainer'),
         roseAudioInput: document.getElementById('roseAudioInput'),
         roseAudioStatus: document.getElementById('roseAudioStatus'),
@@ -3213,7 +3214,7 @@
         el.bgSensitivitySlider.value = sens.toFixed(2);
         el.bgSensitivityVal.textContent = sens.toFixed(2);
 
-        const feather = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 3)));
+        const feather = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 1.5)));
         settings.bgFeather = feather;
         el.bgFeatherSlider.value = String(feather);
         el.bgFeatherVal.textContent = `${feather}px`;
@@ -3246,23 +3247,45 @@
         rawMaskCtx.drawImage(mask, 0, 0, mw, mh);
 
         const sens = Math.max(0.5, Math.min(0.95, Number(settings.bgSensitivity) || 0.75));
-        const threshold = Math.max(0.22, Math.min(0.82, 1.0 - sens * 0.58));
-        const softSpan = 0.14;
+        const threshold = Math.max(0.32, Math.min(0.88, 1.0 - sens * 0.52));
+        const softSpan = 0.1;
         const low = Math.max(0, threshold - softSpan * 0.5);
         const high = Math.min(1, threshold + softSpan * 0.5);
 
         const imgData = rawMaskCtx.getImageData(0, 0, mw, mh);
         const d = imgData.data;
-        for (let i = 0; i < d.length; i += 4) {
+        const alphaBuf = new Uint8Array(mw * mh);
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
           const conf = d[i] / 255;
           let alpha = 0;
           if (conf >= high) alpha = 255;
           else if (conf > low) alpha = Math.round(((conf - low) / (high - low)) * 255);
-          d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = alpha;
+          alphaBuf[p] = alpha;
+        }
+
+        // Pembersihan tepi 1px (erosi tipis) untuk menghilangkan sisa aura tembok putih di sekitar kepala/bahu
+        for (let y = 0; y < mh; y++) {
+          for (let x = 0; x < mw; x++) {
+            const p = y * mw + x;
+            const idx = p * 4;
+            let a = alphaBuf[p];
+            if (a > 0 && x > 0 && x < mw - 1 && y > 0 && y < mh - 1) {
+              const minNeighbor = Math.min(
+                alphaBuf[p - 1],
+                alphaBuf[p + 1],
+                alphaBuf[p - mw],
+                alphaBuf[p + mw]
+              );
+              if (minNeighbor === 0 && a < 235) a = 0;
+              else if (minNeighbor < a) a = Math.round(a * 0.65 + minNeighbor * 0.35);
+            }
+            d[idx] = 255; d[idx + 1] = 255; d[idx + 2] = 255; d[idx + 3] = a;
+          }
         }
         rawMaskCtx.putImageData(imgData, 0, 0);
 
-        const featherPx = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 3)));
+        // Feathering tipis default 1.5px agar tidak muncul aura putih lebar
+        const featherPx = Math.max(0, Math.min(10, Number(settings.bgFeather ?? 1.5)));
         blurMaskCtx.save();
         blurMaskCtx.clearRect(0, 0, mw, mh);
         blurMaskCtx.filter = featherPx > 0 ? `blur(${featherPx}px)` : 'none';
@@ -3299,29 +3322,33 @@
 
         personCtx.translate(cw / 2, ch / 2);
         personCtx.scale(flipX * zoom, zoom);
-        personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
 
-        // Rim light tipis di tepi badan (ungu kiri + biru cyan kanan) agar menyatu alami di Studio Gaming Neon
-        if (settings.bgPreset === 'neon') {
+        // Color grading tipis agar kulit & baju menyatu natural dengan ruangan studio gelap
+        personCtx.filter = 'contrast(1.06) brightness(0.95)';
+        personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
+        personCtx.filter = 'none';
+
+        // Rim light tipis di tepi badan (ungu lembut kiri + biru lembut kanan) agar menyatu di Studio Gaming Neon
+        if (settings.bgPreset === 'neon' || settings.bgPreset === 'gaming') {
           personCtx.save();
           personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 16;
+          personCtx.shadowBlur = 12;
           personCtx.shadowOffsetY = 0;
 
-          // Sisi kiri layar selalu ungu/magenta
-          personCtx.shadowColor = 'rgba(217, 70, 239, 0.52)';
-          personCtx.shadowOffsetX = -5 * flipX;
+          // Sisi kiri layar: ungu lembut
+          personCtx.shadowColor = 'rgba(192, 132, 252, 0.50)';
+          personCtx.shadowOffsetX = -4 * flipX;
           personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
 
-          // Sisi kanan layar selalu biru/cyan
-          personCtx.shadowColor = 'rgba(34, 211, 238, 0.48)';
-          personCtx.shadowOffsetX = 5 * flipX;
+          // Sisi kanan layar: biru lembut
+          personCtx.shadowColor = 'rgba(56, 189, 248, 0.46)';
+          personCtx.shadowOffsetX = 4 * flipX;
           personCtx.drawImage(cutoutCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
           personCtx.restore();
         } else if (settings.bgPreset === 'stage') {
           personCtx.save();
           personCtx.globalCompositeOperation = 'destination-over';
-          personCtx.shadowBlur = 15;
+          personCtx.shadowBlur = 13;
           personCtx.shadowOffsetX = 0;
           personCtx.shadowOffsetY = -2;
           personCtx.shadowColor = 'rgba(251, 191, 36, 0.36)';
@@ -3484,6 +3511,153 @@
         }
       }
 
+      // =========================
+      // INDEXEDDB PENYIMPANAN PERMANEN VIDEO GIFT
+      // =========================
+      const VIDEO_DB_NAME = 'tiktok_live_videos_db';
+      const VIDEO_STORE_NAME = 'gift_videos';
+      const VIDEO_DB_VERSION = 1;
+      let videoDbPromise = null;
+      let resetVideosArmed = false;
+      let resetVideosArmTimer = null;
+
+      function openVideoDB() {
+        if (videoDbPromise) return videoDbPromise;
+        videoDbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('Browser tidak mendukung IndexedDB'));
+            return;
+          }
+          const req = window.indexedDB.open(VIDEO_DB_NAME, VIDEO_DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(VIDEO_STORE_NAME)) {
+              db.createObjectStore(VIDEO_STORE_NAME, { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => {
+            videoDbPromise = null;
+            reject(req.error || new Error('Gagal membuka IndexedDB'));
+          };
+        });
+        return videoDbPromise;
+      }
+
+      async function idbPutGiftVideo(key, blob, name, mode) {
+        const db = await openVideoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          tx.objectStore(VIDEO_STORE_NAME).put({
+            key,
+            blob,
+            name: String(name || `${key}.mp4`),
+            type: blob?.type || 'video/mp4',
+            mode: mode === 'front' ? 'front' : 'behind',
+            size: Number(blob?.size) || 0,
+            savedAt: Date.now()
+          });
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('Gagal menyimpan video ke IndexedDB'));
+          tx.onabort = () => reject(tx.error || new Error('Transaksi IndexedDB dibatalkan'));
+        });
+      }
+
+      async function idbUpdateGiftVideoMode(key, mode) {
+        const db = await openVideoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(VIDEO_STORE_NAME);
+          const getReq = store.get(key);
+          getReq.onsuccess = () => {
+            const record = getReq.result;
+            if (!record) return;
+            record.mode = mode === 'front' ? 'front' : 'behind';
+            store.put(record);
+          };
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('Gagal memperbarui mode video'));
+        });
+      }
+
+      async function idbGetAllGiftVideos() {
+        const db = await openVideoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readonly');
+          const req = tx.objectStore(VIDEO_STORE_NAME).getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => reject(req.error || new Error('Gagal membaca IndexedDB'));
+        });
+      }
+
+      async function idbDeleteGiftVideo(key) {
+        const db = await openVideoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          tx.objectStore(VIDEO_STORE_NAME).delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('Gagal menghapus video dari IndexedDB'));
+        });
+      }
+
+      async function idbClearAllGiftVideos() {
+        const db = await openVideoDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE_NAME, 'readwrite');
+          tx.objectStore(VIDEO_STORE_NAME).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('Gagal mengosongkan IndexedDB'));
+        });
+      }
+
+      function updateVideoDbStatus(customText = '', isError = false) {
+        if (!el.videoDbStatus) return;
+        if (customText) {
+          el.videoDbStatus.textContent = customText;
+          el.videoDbStatus.style.color = isError ? '#fecaca' : '#a7f3d0';
+          return;
+        }
+        const total = Object.keys(giftVideoFiles).length;
+        const saved = Object.values(giftVideoFiles).filter((entry) => entry && entry.saved).length;
+        el.videoDbStatus.textContent = total === 0
+          ? '💾 Penyimpanan Permanen (IndexedDB): 0 video tersimpan'
+          : `💾 Penyimpanan Permanen: ${saved}/${total} video tersimpan (aman saat refresh)`;
+        el.videoDbStatus.style.color = '#a7f3d0';
+      }
+
+      async function loadSavedVideosFromDB() {
+        try {
+          const records = await idbGetAllGiftVideos();
+          let loadedCount = 0;
+
+          records.forEach((rec) => {
+            if (!rec || !rec.key || !rec.blob || !VIDEO_SLOT_MAP[rec.key]) return;
+            if (giftVideoFiles[rec.key]?.url) {
+              try { URL.revokeObjectURL(giftVideoFiles[rec.key].url); } catch (_) {}
+            }
+            const url = URL.createObjectURL(rec.blob);
+            const mode = rec.mode === 'front' ? 'front' : 'behind';
+            giftVideoFiles[rec.key] = {
+              url,
+              name: rec.name || `${rec.key}.mp4`,
+              saved: true
+            };
+            settings.giftVideoModes[rec.key] = mode;
+            loadedCount += 1;
+          });
+
+          if (loadedCount > 0) {
+            saveSettings();
+            addLog(`💾 ${loadedCount} video gift dimuat otomatis dari IndexedDB.`, 'status');
+          }
+          renderVideoSlotsUI();
+          updateVideoDbStatus();
+        } catch (err) {
+          updateVideoDbStatus(`⚠️ IndexedDB gagal diakses: ${err?.message || 'tidak didukung'}`, true);
+          addLog(`Gagal membaca video tersimpan (IndexedDB): ${err?.message || 'error'}`, 'error');
+        }
+      }
+
       function renderVideoSlotsUI() {
         if (!el.videoSlotsContainer) return;
         el.videoSlotsContainer.textContent = '';
@@ -3504,8 +3678,17 @@
 
           const status = document.createElement('span');
           status.className = 'video-slot-status' + (fileEntry ? ' ready' : '');
-          status.textContent = fileEntry ? fileEntry.name : 'Belum ada video';
-          status.title = fileEntry ? fileEntry.name : 'Belum ada video';
+          if (fileEntry) {
+            status.textContent = fileEntry.saving
+              ? `⏳ Menyimpan ${fileEntry.name}...`
+              : fileEntry.saved
+                ? `✅ ${fileEntry.name} (Tersimpan)`
+                : fileEntry.name;
+            status.title = fileEntry.name;
+          } else {
+            status.textContent = 'Belum ada video';
+            status.title = 'Belum ada video';
+          }
 
           top.appendChild(title);
           top.appendChild(status);
@@ -3520,15 +3703,38 @@
           const fileInput = document.createElement('input');
           fileInput.type = 'file';
           fileInput.accept = 'video/*';
-          fileInput.addEventListener('change', (e) => {
+          fileInput.addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
+            e.target.value = '';
             if (!file) return;
+
             if (giftVideoFiles[slot.key]?.url) {
               try { URL.revokeObjectURL(giftVideoFiles[slot.key].url); } catch (_) {}
             }
             const url = URL.createObjectURL(file);
-            giftVideoFiles[slot.key] = { url, name: file.name };
-            addLog(`Video hantu ${slot.label} dimuat: ${file.name} (${getSlotMode(slot.key) === 'front' ? 'Depan Overlay' : 'Belakang Badan'})`, 'rose');
+            const currentMode = getSlotMode(slot.key);
+            giftVideoFiles[slot.key] = { url, name: file.name, saved: false, saving: true };
+            renderVideoSlotsUI();
+            updateVideoDbStatus(`⏳ Menyimpan ${file.name} ke perangkat...`);
+
+            try {
+              await idbPutGiftVideo(slot.key, file, file.name, currentMode);
+              if (giftVideoFiles[slot.key]?.url === url) {
+                giftVideoFiles[slot.key].saving = false;
+                giftVideoFiles[slot.key].saved = true;
+              }
+              addLog(`✅ Video ${slot.label} tersimpan permanen: ${file.name} (${currentMode === 'front' ? 'Depan Overlay' : 'Belakang Badan'})`, 'rose');
+            } catch (err) {
+              if (giftVideoFiles[slot.key]?.url === url) {
+                giftVideoFiles[slot.key].saving = false;
+                giftVideoFiles[slot.key].saved = false;
+              }
+              addLog(`Gagal menyimpan permanen ${file.name}: ${err?.message || 'memori penuh'}`, 'error');
+              updateVideoDbStatus(`⚠️ Gagal menyimpan permanen: ${err?.message || 'memori penuh'}`, true);
+              renderVideoSlotsUI();
+              return;
+            }
+            updateVideoDbStatus();
             renderVideoSlotsUI();
           });
           pickLabel.appendChild(fileInput);
@@ -3545,9 +3751,13 @@
           modeSelect.appendChild(optFront);
           modeSelect.value = mode;
           modeSelect.addEventListener('change', () => {
-            settings.giftVideoModes[slot.key] = modeSelect.value === 'front' ? 'front' : 'behind';
+            const nextMode = modeSelect.value === 'front' ? 'front' : 'behind';
+            settings.giftVideoModes[slot.key] = nextMode;
             saveSettings();
-            addLog(`Mode video ${slot.label}: ${settings.giftVideoModes[slot.key] === 'front' ? 'Depan Overlay (z:4)' : 'Belakang Badan (z:2)'}`, 'status');
+            if (giftVideoFiles[slot.key]?.saved) {
+              idbUpdateGiftVideoMode(slot.key, nextMode).catch(() => {});
+            }
+            addLog(`Mode video ${slot.label}: ${nextMode === 'front' ? 'Depan Overlay (z:4)' : 'Belakang Badan (z:2)'}`, 'status');
           });
 
           const testBtn = document.createElement('button');
@@ -3582,7 +3792,7 @@
           delBtn.textContent = 'Hapus';
           delBtn.disabled = !fileEntry;
           delBtn.style.opacity = fileEntry ? '1' : '0.4';
-          delBtn.addEventListener('click', () => {
+          delBtn.addEventListener('click', async () => {
             if (!giftVideoFiles[slot.key]) return;
             const removedUrl = giftVideoFiles[slot.key].url;
             delete giftVideoFiles[slot.key];
@@ -3591,9 +3801,15 @@
               stopCurrentGiftVideo(false);
             }
             try { URL.revokeObjectURL(removedUrl); } catch (_) {}
+            try {
+              await idbDeleteGiftVideo(slot.key);
+              addLog(`Video hantu ${slot.label} dihapus dari perangkat & IndexedDB.`, 'status');
+            } catch (err) {
+              addLog(`Video ${slot.label} dihapus dari sesi, gagal hapus IndexedDB: ${err?.message || 'error'}`, 'error');
+            }
             updateVideoQueueBadge();
+            updateVideoDbStatus();
             renderVideoSlotsUI();
-            addLog(`Video hantu ${slot.label} dihapus.`, 'status');
           });
 
           controls.appendChild(pickLabel);
@@ -4137,7 +4353,7 @@
       });
 
       el.resetBgFeatherBtn.addEventListener('click', () => {
-        settings.bgFeather = 3; saveSettings(); syncBgUI();
+        settings.bgFeather = 1.5; saveSettings(); syncBgUI();
       });
 
       // TikTok Live Controls
@@ -4279,6 +4495,43 @@
         addLog('Video gift hantu & antrean dihentikan.', 'status');
       });
 
+      // Reset Semua Video (2 ketuk untuk konfirmasi tanpa window.confirm)
+      el.resetAllVideosBtn.addEventListener('click', async () => {
+        if (!resetVideosArmed) {
+          resetVideosArmed = true;
+          el.resetAllVideosBtn.textContent = 'Ketuk Lagi: Hapus Semua?';
+          el.resetAllVideosBtn.classList.add('btn-danger');
+          if (resetVideosArmTimer) clearTimeout(resetVideosArmTimer);
+          resetVideosArmTimer = setTimeout(() => {
+            resetVideosArmed = false;
+            el.resetAllVideosBtn.textContent = 'Reset Semua Video';
+            el.resetAllVideosBtn.classList.remove('btn-danger');
+          }, 3500);
+          return;
+        }
+
+        if (resetVideosArmTimer) { clearTimeout(resetVideosArmTimer); resetVideosArmTimer = null; }
+        resetVideosArmed = false;
+        el.resetAllVideosBtn.textContent = 'Reset Semua Video';
+        el.resetAllVideosBtn.classList.remove('btn-danger');
+
+        stopCurrentGiftVideo(true);
+        Object.keys(giftVideoFiles).forEach((key) => {
+          try { URL.revokeObjectURL(giftVideoFiles[key].url); } catch (_) {}
+          delete giftVideoFiles[key];
+        });
+
+        try {
+          await idbClearAllGiftVideos();
+          addLog('Semua video gift permanen telah direset & dihapus dari IndexedDB.', 'status');
+        } catch (err) {
+          addLog(`Gagal mengosongkan IndexedDB: ${err?.message || 'error'}`, 'error');
+        }
+        updateVideoQueueBadge();
+        updateVideoDbStatus();
+        renderVideoSlotsUI();
+      });
+
       el.volumeSlider.addEventListener('input', () => {
         const val = Math.max(0, Math.min(100, Number(el.volumeSlider.value) || 0));
         settings.sfxVolume = val;
@@ -4318,6 +4571,7 @@
       syncGiftVideoAudioUI();
       renderVideoSlotsUI();
       updateVideoQueueBadge();
+      loadSavedVideosFromDB();
       checkTtsServerHealth();
 
       if (settings.cameraEnabled) startCamera();
