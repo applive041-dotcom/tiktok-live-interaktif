@@ -1409,8 +1409,8 @@
               <input id="greetingTemplate" type="text" value="Hai kak {nama}, selamat datang ya!" />
             </div>
             <label class="checkbox-row">
-              <input id="allowBrowserFallbackToggle" type="checkbox" />
-              <span>Izinkan cadangan suara browser jika /api/tts gagal (default OFF)</span>
+              <input id="allowBrowserFallbackToggle" type="checkbox" checked />
+              <span>Fallback instan suara HP jika /api/tts lambat (&gt; 700ms)</span>
             </label>
             <div class="row">
               <div class="field" style="width: 120px; flex-shrink: 0;">
@@ -1418,7 +1418,7 @@
                 <input id="cooldownInput" type="number" min="0" max="60" step="1" value="2" />
               </div>
               <div class="helper-note" style="padding-top: 16px;">
-                Disarankan OFF agar tidak terdengar suara robot Google saat koneksi lambat.
+                Gift memakai cache instan (0 ms) paralel dengan video; cooldown hanya untuk sapaan penonton masuk.
               </div>
             </div>
           </div>
@@ -1567,24 +1567,23 @@
         'Halo kak {nama}, yuk ngobrol bareng!'
       ];
 
-      // Variasi kalimat gift tema horor (diacak anti-kembar berurutan)
+      // Variasi kalimat gift tema horor tanpa nama agar 100% cocok dengan cache preload (0 ms delay)
       const NATURAL_GIFT_LINES = [
-        'Wah, hati-hati kak {nama}, ada hantu muncul dari {gift}!',
-        'Terima kasih kak {nama}, hantunya langsung keluar nih!',
-        'Jangan nengok ke belakang kak {nama}, {gift} nya manggil hantu!',
-        'Aduh merinding! Makasih banyak kak {nama} buat {gift} nya!',
-        'Waduh gawat kak {nama}, gara-gara {gift} hantunya datang!',
-        'Hiii serem banget! Terima kasih kak {nama} atas {gift} nya!',
-        'Awas di belakang ada yang ngintip! Makasih kak {nama} buat {gift} nya!',
-        'Astaga, hantunya keluar gara-gara {gift} dari kak {nama}!'
+        'Wah, hati-hati ada hantu dari {gift}!',
+        'Aduh merinding, {gift} manggil hantu!',
+        'Waduh gawat, {gift} bikin hantu keluar!',
+        'Hiii serem banget, ada hantu dari {gift}!',
+        'Jangan nengok ke belakang, {gift} keluar hantu!',
+        'Astaga, hantunya muncul gara-gara {gift}!'
       ];
 
       const NATURAL_CLUB_LINES = [
-        'Selamat bergabung di club ya kak {nama}! Hati-hati hantunya muncul!',
-        'Wah ada member club baru, kak {nama}! Jangan nengok ke belakang ya!',
-        'Terima kasih sudah gabung club kak {nama}! Hantunya langsung keluar nih!',
-        'Aduh merinding, kak {nama} gabung club dan manggil hantu!'
+        'Selamat bergabung di club! Hati-hati hantunya muncul!',
+        'Wah ada member club baru! Jangan nengok ke belakang!',
+        'Terima kasih sudah gabung club! Hantunya keluar!'
       ];
+
+      const PRELOAD_GIFT_LABELS = ['Mawar', 'Donat', 'Kopi', 'Hati', 'Mahkota', 'Roket'];
 
       // Variasi karakter suara Indonesia Edge Neural (Gadis & Ardi + variasi rate & pitch)
       const VOICE_PRESETS = [
@@ -1633,7 +1632,7 @@
         ttsVoice: 'random',
         giftVoiceEnabled: true,
         showGiftLegend: true,
-        allowBrowserFallback: false,
+        allowBrowserFallback: true,
         randomGreeting: true,
         greetingTemplate: 'Hai kak {nama}, selamat datang ya!',
         cooldownSec: 2,
@@ -1763,6 +1762,17 @@
       let ttsUnlocked = false;
       let connectedClients = 1;
       const miniEntries = [];
+
+      // Cache in-memory Audio TTS (/api/tts) + Preload latar belakang (0 ms delay)
+      const ttsAudioCache = new Map(); // key -> { blob, objectUrl, serverAppliedProsody, size }
+      const ttsInflightMap = new Map(); // key -> Promise<cacheEntry>
+      const MAX_TTS_CACHE = 96;
+      const FAST_TTS_TIMEOUT_MS = 700;
+      let ttsPlaybackSeq = 0;
+      let preloadRunning = false;
+      let preloadCompletedOnce = false;
+      let preloadTimer = null;
+      let activeTtsFallbackTimer = null;
 
       // State Video Gift Hantu Custom (URL.createObjectURL + Antrean)
       const giftVideoFiles = {}; // { [slotKey]: { url, name } }
@@ -1951,27 +1961,141 @@
         return mode === 'id-ID-ArdiNeural' ? 'Neural: Ardi' : 'Neural: Gadis';
       }
 
+      function buildTtsCacheKey(text, preset) {
+        return `${String(text || '').trim()}__${preset.voice}__${preset.rate || ''}__${preset.pitch || ''}`;
+      }
+
+      function putTtsCache(key, entry) {
+        if (ttsAudioCache.has(key)) {
+          const prev = ttsAudioCache.get(key);
+          if (prev && prev.objectUrl !== entry.objectUrl) {
+            try { URL.revokeObjectURL(prev.objectUrl); } catch (_) {}
+          }
+          ttsAudioCache.delete(key);
+        }
+        ttsAudioCache.set(key, entry);
+        while (ttsAudioCache.size > MAX_TTS_CACHE) {
+          const oldestKey = ttsAudioCache.keys().next().value;
+          const oldestVal = ttsAudioCache.get(oldestKey);
+          ttsAudioCache.delete(oldestKey);
+          if (oldestVal && oldestVal.objectUrl) {
+            try { URL.revokeObjectURL(oldestVal.objectUrl); } catch (_) {}
+          }
+        }
+      }
+
+      function buildTtsUrl(text, preset) {
+        const params = new URLSearchParams({ text, voice: preset.voice });
+        if (preset.rate) params.set('rate', preset.rate);
+        if (preset.pitch) params.set('pitch', preset.pitch);
+        return `/api/tts?${params.toString()}`;
+      }
+
+      // Fetch /api/tts terdeduplikasi & selalu menyimpan hasilnya ke cache lokal (tidak dibatalkan oleh timeout 700ms)
+      function fetchAndCacheTts(text, preset) {
+        const cleanText = String(text || '').trim();
+        const key = buildTtsCacheKey(cleanText, preset);
+        const cached = ttsAudioCache.get(key);
+        if (cached) return Promise.resolve({ ...cached, fromCache: true });
+
+        const inflight = ttsInflightMap.get(key);
+        if (inflight) return inflight;
+
+        const url = buildTtsUrl(cleanText, preset);
+        const promise = (async () => {
+          const controller = new AbortController();
+          const abortTimer = setTimeout(() => controller.abort(), 14000);
+          try {
+            const resp = await fetch(url, { signal: controller.signal });
+            if (!resp.ok) {
+              const errBody = await resp.json().catch(() => ({}));
+              throw new Error(errBody.error || `HTTP ${resp.status}`);
+            }
+            const serverAppliedProsody = resp.headers.get('X-TTS-Prosody') === '1';
+            const serverCacheFlag = resp.headers.get('X-TTS-Cache') || '';
+            const contentType = resp.headers.get('Content-Type') || '';
+            if (!contentType.includes('audio')) {
+              throw new Error(`Respon bukan audio (${contentType || 'unknown'})`);
+            }
+            const blob = await resp.blob();
+            if (!blob || blob.size < 200) throw new Error('Audio MP3 kosong');
+            const objectUrl = URL.createObjectURL(blob);
+            const entry = { blob, objectUrl, serverAppliedProsody, serverCacheFlag, size: blob.size };
+            putTtsCache(key, entry);
+            return { ...entry, fromCache: false };
+          } finally {
+            clearTimeout(abortTimer);
+            ttsInflightMap.delete(key);
+          }
+        })();
+
+        ttsInflightMap.set(key, promise);
+        return promise;
+      }
+
       function pilihKalimatGiftAcak(sender, giftLabel, repeatCount = 1) {
-        const safeSender = String(sender || 'kak').trim().slice(0, 40) || 'kak';
-        const giftText = repeatCount > 1 ? `${repeatCount} ${giftLabel}` : giftLabel;
+        const safeGift = String(giftLabel || 'Gift').trim() || 'Gift';
         let idx = Math.floor(Math.random() * NATURAL_GIFT_LINES.length);
         if (NATURAL_GIFT_LINES.length > 1 && idx === lastGiftLineIdx) {
           idx = (idx + 1 + Math.floor(Math.random() * (NATURAL_GIFT_LINES.length - 1))) % NATURAL_GIFT_LINES.length;
         }
         lastGiftLineIdx = idx;
         return NATURAL_GIFT_LINES[idx]
-          .replace(/\{nama\}/gi, safeSender)
-          .replace(/\{gift\}/gi, giftText);
+          .replace(/\{nama\}/gi, String(sender || 'kak').trim().slice(0, 40) || 'kak')
+          .replace(/\{gift\}/gi, safeGift);
       }
 
       function pilihKalimatClubAcak(name) {
-        const safeName = String(name || 'Teman').trim().slice(0, 40) || 'Teman';
         let idx = Math.floor(Math.random() * NATURAL_CLUB_LINES.length);
         if (NATURAL_CLUB_LINES.length > 1 && idx === lastClubLineIdx) {
           idx = (idx + 1 + Math.floor(Math.random() * (NATURAL_CLUB_LINES.length - 1))) % NATURAL_CLUB_LINES.length;
         }
         lastClubLineIdx = idx;
-        return NATURAL_CLUB_LINES[idx].replace(/\{nama\}/gi, safeName);
+        return NATURAL_CLUB_LINES[idx].replace(/\{nama\}/gi, String(name || 'Teman').trim().slice(0, 40) || 'Teman');
+      }
+
+      // Pilih kombinasi (kalimat + suara acak) yang memprioritaskan cache siap pakai (0 ms) & tetap anti-kembar
+      function pilihComboGiftInstan(giftLabel, isClub = false) {
+        const safeGift = String(giftLabel || 'Gift').trim() || 'Gift';
+        const lines = isClub
+          ? NATURAL_CLUB_LINES
+          : NATURAL_GIFT_LINES.map((tpl) => tpl.replace(/\{gift\}/gi, safeGift));
+        const mode = normalizeTtsVoiceMode(settings.ttsVoice);
+        const lastIdx = isClub ? lastClubLineIdx : lastGiftLineIdx;
+
+        const candidatePresets = mode === 'random'
+          ? VOICE_PRESETS
+          : [getActiveVoicePreset(null)];
+
+        const cachedCombos = [];
+        lines.forEach((text, lineIdx) => {
+          candidatePresets.forEach((preset) => {
+            if (ttsAudioCache.has(buildTtsCacheKey(text, preset))) {
+              cachedCombos.push({ text, lineIdx, preset });
+            }
+          });
+        });
+
+        let picked = null;
+        if (cachedCombos.length > 0) {
+          // Prioritaskan beda suara, beda gender, dan beda kalimat dari sebelumnya
+          let pool = cachedCombos.filter((c) => c.preset.id !== suaraTerakhir && c.preset.voice !== voiceGenderTerakhir && c.lineIdx !== lastIdx);
+          if (pool.length === 0) pool = cachedCombos.filter((c) => c.preset.id !== suaraTerakhir && c.lineIdx !== lastIdx);
+          if (pool.length === 0) pool = cachedCombos.filter((c) => c.preset.id !== suaraTerakhir);
+          if (pool.length === 0) pool = cachedCombos.filter((c) => c.lineIdx !== lastIdx);
+          if (pool.length === 0) pool = cachedCombos;
+          picked = pool[Math.floor(Math.random() * pool.length)];
+        } else {
+          const text = isClub ? pilihKalimatClubAcak('') : pilihKalimatGiftAcak('', safeGift, 1);
+          const preset = mode === 'random' ? pilihSuaraAcak() : getActiveVoicePreset(null);
+          return { text, preset };
+        }
+
+        suaraTerakhir = picked.preset.id;
+        voiceGenderTerakhir = picked.preset.voice;
+        if (isClub) lastClubLineIdx = picked.lineIdx;
+        else lastGiftLineIdx = picked.lineIdx;
+        return { text: picked.text, preset: picked.preset };
       }
 
       async function checkTtsServerHealth() {
@@ -1980,13 +2104,105 @@
           const data = await resp.json().catch(() => ({}));
           if (resp.ok && data.ok) {
             const modeLabel = getIdleTtsBadgeLabel();
-            setTtsStatus('ok', modeLabel, `Server /api/tts aktif (${data.engine}) • Cache: ${data.cacheEntries || 0} klip.`);
+            setTtsStatus('ok', modeLabel, `Server /api/tts aktif (${data.engine}) • Cache HP: ${ttsAudioCache.size} • Server: ${data.cacheEntries || 0} klip.`);
           } else {
             setTtsStatus('err', 'Server Error', data.error || `HTTP ${resp.status} dari /api/tts-check`);
           }
         } catch (err) {
           setTtsStatus('err', 'Offline', `Gagal cek /api/tts-check: ${err?.message || 'server tidak merespons'}`);
         }
+      }
+
+      // Preload suara gift utama di latar belakang (konkurensi 2 agar UI HP tetap enteng)
+      async function preloadCommonGiftTts(force = false) {
+        if (preloadRunning || !settings.soundEnabled) return;
+        if (preloadCompletedOnce && !force && ttsAudioCache.size >= 18) return;
+        preloadRunning = true;
+
+        const mode = normalizeTtsVoiceMode(settings.ttsVoice);
+        const fixedPreset = mode === 'random' ? null : getActiveVoicePreset(null);
+        const tasks = [];
+        const seenKeys = new Set();
+
+        const pushTask = (text, preset) => {
+          const key = buildTtsCacheKey(text, preset);
+          if (seenKeys.has(key) || ttsAudioCache.has(key)) return;
+          seenKeys.add(key);
+          tasks.push({ text, preset });
+        };
+
+        // Gelombang 1: 1 pasangan Gadis + 1 pasangan Ardi (atau mode tetap) untuk tiap gift populer & Gabung Club
+        PRELOAD_GIFT_LABELS.forEach((giftLabel, gIdx) => {
+          const lineA = NATURAL_GIFT_LINES[gIdx % NATURAL_GIFT_LINES.length].replace(/\{gift\}/gi, giftLabel);
+          const lineB = NATURAL_GIFT_LINES[(gIdx + 1) % NATURAL_GIFT_LINES.length].replace(/\{gift\}/gi, giftLabel);
+          if (fixedPreset) {
+            pushTask(lineA, fixedPreset);
+            pushTask(lineB, fixedPreset);
+          } else {
+            pushTask(lineA, VOICE_PRESETS[(gIdx * 2) % VOICE_PRESETS.length]);
+            pushTask(lineB, VOICE_PRESETS[(gIdx * 2 + 1) % VOICE_PRESETS.length]);
+          }
+        });
+        NATURAL_CLUB_LINES.forEach((line, cIdx) => {
+          const p = fixedPreset || VOICE_PRESETS[cIdx % VOICE_PRESETS.length];
+          pushTask(line, p);
+        });
+
+        // Gelombang 2: Tambahan variasi karakter untuk gift utama supaya makin acak & tetap 0 ms
+        if (!fixedPreset) {
+          PRELOAD_GIFT_LABELS.forEach((giftLabel, gIdx) => {
+            const lineC = NATURAL_GIFT_LINES[(gIdx + 2) % NATURAL_GIFT_LINES.length].replace(/\{gift\}/gi, giftLabel);
+            const lineD = NATURAL_GIFT_LINES[(gIdx + 3) % NATURAL_GIFT_LINES.length].replace(/\{gift\}/gi, giftLabel);
+            pushTask(lineC, VOICE_PRESETS[(gIdx + 2) % VOICE_PRESETS.length]);
+            pushTask(lineD, VOICE_PRESETS[(gIdx + 3) % VOICE_PRESETS.length]);
+          });
+          NATURAL_CLUB_LINES.forEach((line, cIdx) => {
+            pushTask(line, VOICE_PRESETS[(cIdx + 3) % VOICE_PRESETS.length]);
+          });
+        }
+
+        if (tasks.length === 0) {
+          preloadRunning = false;
+          preloadCompletedOnce = true;
+          return;
+        }
+
+        let cursor = 0;
+        let loaded = 0;
+        const maxBudget = Math.max(0, MAX_TTS_CACHE - 12);
+        const worker = async () => {
+          while (cursor < tasks.length && settings.soundEnabled && ttsAudioCache.size < maxBudget) {
+            const item = tasks[cursor++];
+            try {
+              await fetchAndCacheTts(item.text, item.preset);
+              loaded++;
+              if (loaded === 4 || loaded % 8 === 0) {
+                setTtsStatus('ok', getIdleTtsBadgeLabel(), `Preload cache aktif: ${ttsAudioCache.size} klip siap putar instan (0 ms).`);
+              }
+            } catch (_) {
+              // Abaikan error preload individual agar tidak mengganggu antrean lain
+            }
+          }
+        };
+
+        try {
+          await Promise.all([worker(), worker()]);
+          if (ttsAudioCache.size > 0) {
+            preloadCompletedOnce = true;
+            setTtsStatus('ok', getIdleTtsBadgeLabel(), `Siap instan (0 ms) • Cache HP: ${ttsAudioCache.size} klip suara acak.`);
+          }
+        } finally {
+          preloadRunning = false;
+        }
+      }
+
+      function schedulePreloadTts(delayMs = 550, force = false) {
+        if (!settings.soundEnabled) return;
+        if (preloadTimer) clearTimeout(preloadTimer);
+        preloadTimer = setTimeout(() => {
+          preloadTimer = null;
+          preloadCommonGiftTts(force);
+        }, delayMs);
       }
 
       function buildGreetingText(name) {
@@ -2045,23 +2261,51 @@
         }
       }
 
-      function speakBrowserFallbackOptIn(text) {
+      // Hentikan audio yang sedang berbunyi dengan seketika (tanpa membatalkan fetch cache latar belakang!)
+      function stopCurrentTtsImmediately() {
+        ttsPlaybackSeq++;
+        if (activeTtsFallbackTimer) {
+          clearTimeout(activeTtsFallbackTimer);
+          activeTtsFallbackTimer = null;
+        }
+        if (activeTtsAbort) {
+          try { activeTtsAbort.abort(); } catch (_) {}
+          activeTtsAbort = null;
+        }
+        try {
+          el.ttsAudio.onended = null;
+          el.ttsAudio.onerror = null;
+          el.ttsAudio.pause();
+          try { el.ttsAudio.currentTime = 0; } catch (_) {}
+          el.ttsAudio.playbackRate = 1;
+        } catch (_) {}
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (_) {}
+      }
+
+      function speakInstantFallback(text, chosen, badgeText, seq) {
         return new Promise((resolve) => {
-          if (!settings.allowBrowserFallback || !('speechSynthesis' in window) || !settings.soundEnabled) {
+          if (!settings.allowBrowserFallback || !('speechSynthesis' in window) || !settings.soundEnabled || seq !== ttsPlaybackSeq) {
             resolve();
             return;
           }
           try {
+            window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'id-ID';
-            utter.rate = 0.95;
-            utter.pitch = 1.05;
+            // Variasi nada/kecepatan ringan sesuai karakter suara acak
+            const isFemale = chosen && chosen.voice === 'id-ID-GadisNeural';
+            const baseRate = chosen && chosen.playbackRate ? chosen.playbackRate : 1;
+            utter.rate = Math.max(0.85, Math.min(1.22, baseRate));
+            utter.pitch = isFemale ? 1.12 : 0.88;
             utter.volume = Math.max(0.1, Math.min(1, settings.sfxVolume / 100));
             let done = false;
             const finish = () => { if (!done) { done = true; resolve(); } };
             utter.onend = finish;
             utter.onerror = finish;
             setTimeout(finish, 12000);
+            setTtsStatus('loading', `${badgeText} • Cepat`, `Fallback instan HP (> ${FAST_TTS_TIMEOUT_MS}ms) sambil menyimpan MP3 ke cache...`);
             window.speechSynthesis.speak(utter);
           } catch (_) {
             resolve();
@@ -2069,100 +2313,188 @@
         });
       }
 
-      async function playNeuralTtsAudio(text, preset = null) {
-        const chosen = getActiveVoicePreset(preset);
-        const isRandomMode = normalizeTtsVoiceMode(settings.ttsVoice) === 'random';
-        const voice = chosen.voice;
-        const shortVoice = chosen.shortLabel;
-        const badgeText = isRandomMode ? `Acak • ${shortVoice}` : `Neural: ${shortVoice}`;
-
-        const params = new URLSearchParams({ text, voice });
-        if (chosen.rate) params.set('rate', chosen.rate);
-        if (chosen.pitch) params.set('pitch', chosen.pitch);
-        const url = `/api/tts?${params.toString()}`;
-
-        setTtsStatus('loading', badgeText, `Mengambil suara ${chosen.styleLabel}...`);
-
-        const controller = new AbortController();
-        activeTtsAbort = controller;
-        const timeoutId = setTimeout(() => controller.abort(), 14000);
-
-        let blob;
-        let cacheFlag = '';
-        let serverAppliedProsody = false;
-        try {
-          const resp = await fetch(url, { signal: controller.signal });
-          if (!resp.ok) {
-            const errBody = await resp.json().catch(() => ({}));
-            throw new Error(errBody.error || `HTTP ${resp.status}`);
+      function playCachedEntryOnAudio(entry, text, chosen, badgeText, seq, isCacheHit) {
+        return new Promise((resolve, reject) => {
+          if (!settings.soundEnabled || seq !== ttsPlaybackSeq) {
+            resolve();
+            return;
           }
-          cacheFlag = resp.headers.get('X-TTS-Cache') || '';
-          serverAppliedProsody = resp.headers.get('X-TTS-Prosody') === '1';
-          const contentType = resp.headers.get('Content-Type') || '';
-          if (!contentType.includes('audio')) {
-            throw new Error(`Respon bukan audio (${contentType || 'unknown'})`);
-          }
-          blob = await resp.blob();
-          if (!blob || blob.size < 200) throw new Error('Audio MP3 kosong');
-        } finally {
-          clearTimeout(timeoutId);
-          if (activeTtsAbort === controller) activeTtsAbort = null;
-        }
-
-        if (!settings.soundEnabled) return;
-
-        revokeActiveTtsUrl();
-        activeTtsObjectUrl = URL.createObjectURL(blob);
-
-        await new Promise((resolve, reject) => {
           const audio = el.ttsAudio;
           let settled = false;
 
           const cleanup = () => {
-            audio.onended = null;
-            audio.onerror = null;
-            audio.playbackRate = 1;
-            revokeActiveTtsUrl();
+            if (audio.onended === finishOk) audio.onended = null;
+            if (audio.onerror === onAudioErr) audio.onerror = null;
           };
 
           const finishOk = () => {
             if (settled) return;
             settled = true;
             cleanup();
+            if (seq === ttsPlaybackSeq) audio.playbackRate = 1;
             resolve();
           };
 
-          const finishErr = (err) => {
+          const onAudioErr = () => {
             if (settled) return;
             settled = true;
             cleanup();
-            reject(err);
+            reject(new Error('Gagal memutar MP3 di elemen <audio>'));
           };
 
-          audio.src = activeTtsObjectUrl;
-          audio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
-          // Jika server sudah menerapkan rate/pitch SSML asli, biarkan playbackRate = 1
-          audio.playbackRate = serverAppliedProsody ? 1 : (chosen.playbackRate || 1);
+          // Jangan revoke entry.objectUrl karena disimpan permanen di ttsAudioCache Map!
           audio.onended = finishOk;
-          audio.onerror = () => finishErr(new Error('Gagal memutar MP3 di elemen <audio>'));
+          audio.onerror = onAudioErr;
+          if (audio.src !== entry.objectUrl) {
+            audio.src = entry.objectUrl;
+          } else {
+            try { audio.currentTime = 0; } catch (_) {}
+          }
+          audio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
+          audio.playbackRate = entry.serverAppliedProsody ? 1 : (chosen.playbackRate || 1);
 
-          const prosodyNote = (chosen.rate || chosen.pitch)
-            ? ` • ${chosen.rate || '0%'} / ${chosen.pitch || '0Hz'}`
-            : '';
+          const srcTag = isCacheHit ? 'CACHE 0ms' : 'MP3';
+          const prosodyNote = (chosen.rate || chosen.pitch) ? ` • ${chosen.rate || '0%'} / ${chosen.pitch || '0Hz'}` : '';
           setTtsStatus(
             'ok',
             badgeText,
-            `Memutar ${chosen.styleLabel}${prosodyNote} (${Math.round(blob.size / 1024)} KB${cacheFlag ? `, ${cacheFlag}` : ''}): "${text}"`
+            `[${srcTag}] ${chosen.styleLabel}${prosodyNote} (${Math.round(entry.size / 1024)} KB • Cache: ${ttsAudioCache.size}): "${text}"`
           );
+
           const playPromise = audio.play();
           if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch((err) => finishErr(err));
+            playPromise.catch((err) => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              reject(err);
+            });
           }
 
           setTimeout(finishOk, 20000);
         });
+      }
 
-        addLog(`TTS ${isRandomMode ? `Acak • ${chosen.styleLabel}` : shortVoice}: "${text}"`, 'status');
+      // Pemutaran TTS GIFT INSTAN (zero-wait paralel dengan Video Hantu, cache 0 ms, fallback 700ms tanpa membatalkan cache)
+      function playGiftTtsInstant(text, preset = null) {
+        if (!settings.soundEnabled) return;
+        const cleanText = String(text || '').trim();
+        if (!cleanText) return;
+
+        // Langsung hentikan audio sebelumnya agar antrean gift padat tetap responsif
+        stopCurrentTtsImmediately();
+        const seq = ttsPlaybackSeq;
+        const chosen = getActiveVoicePreset(preset);
+        const isRandomMode = normalizeTtsVoiceMode(settings.ttsVoice) === 'random';
+        const badgeText = isRandomMode ? `Acak • ${chosen.shortLabel}` : `Neural: ${chosen.shortLabel}`;
+        const cacheKey = buildTtsCacheKey(cleanText, chosen);
+        const cached = ttsAudioCache.get(cacheKey);
+
+        // 1) CACHE HIT -> LANGSUNG PUTAR 0 ms TANPA REQUEST SERVER!
+        if (cached) {
+          playCachedEntryOnAudio(cached, cleanText, chosen, badgeText, seq, true)
+            .catch(() => {
+              if (seq === ttsPlaybackSeq && settings.allowBrowserFallback) {
+                speakInstantFallback(cleanText, chosen, badgeText, seq);
+              }
+            });
+          addLog(`TTS Instan (0ms) ${chosen.styleLabel}: "${cleanText}"`, 'status');
+          return;
+        }
+
+        // 2) CACHE MISS -> Race fetch /api/tts vs timer 700ms (fetch tetap jalan di background untuk mengisi cache!)
+        setTtsStatus('loading', badgeText, `Mengambil suara ${chosen.styleLabel} (batas instan ${FAST_TTS_TIMEOUT_MS}ms)...`);
+        let fallbackTriggered = false;
+        const fetchPromise = fetchAndCacheTts(cleanText, chosen);
+
+        activeTtsFallbackTimer = setTimeout(() => {
+          activeTtsFallbackTimer = null;
+          if (seq !== ttsPlaybackSeq || !settings.soundEnabled) return;
+          fallbackTriggered = true;
+          if (settings.allowBrowserFallback) {
+            addLog(`TTS > ${FAST_TTS_TIMEOUT_MS}ms → fallback instan HP (MP3 tetap di-cache)`, 'status');
+            speakInstantFallback(cleanText, chosen, badgeText, seq);
+          }
+        }, FAST_TTS_TIMEOUT_MS);
+
+        fetchPromise
+          .then((entry) => {
+            if (activeTtsFallbackTimer && seq === ttsPlaybackSeq) {
+              clearTimeout(activeTtsFallbackTimer);
+              activeTtsFallbackTimer = null;
+            }
+            if (fallbackTriggered || seq !== ttsPlaybackSeq || !settings.soundEnabled) {
+              // MP3 sudah aman masuk ttsAudioCache untuk gift berikutnya
+              if (!isSpeaking && seq === ttsPlaybackSeq) {
+                setTtsStatus('ok', badgeText, `MP3 selesai di-cache (${ttsAudioCache.size} klip) untuk gift berikutnya.`);
+              }
+              return;
+            }
+            return playCachedEntryOnAudio(entry, cleanText, chosen, badgeText, seq, false);
+          })
+          .catch((err) => {
+            if (activeTtsFallbackTimer && seq === ttsPlaybackSeq) {
+              clearTimeout(activeTtsFallbackTimer);
+              activeTtsFallbackTimer = null;
+            }
+            if (seq !== ttsPlaybackSeq) return;
+            const msg = err?.message || 'error tidak diketahui';
+            setTtsStatus('err', 'TTS Error', `Gagal /api/tts: ${msg}`);
+            addLog(`TTS Neural GAGAL (/api/tts): ${msg}`, 'error');
+            if (!fallbackTriggered && settings.allowBrowserFallback && settings.soundEnabled) {
+              speakInstantFallback(cleanText, chosen, badgeText, seq);
+            }
+          });
+      }
+
+      async function playNeuralTtsAudio(text, preset = null) {
+        const chosen = getActiveVoicePreset(preset);
+        const isRandomMode = normalizeTtsVoiceMode(settings.ttsVoice) === 'random';
+        const badgeText = isRandomMode ? `Acak • ${chosen.shortLabel}` : `Neural: ${chosen.shortLabel}`;
+        const cacheKey = buildTtsCacheKey(text, chosen);
+        const cached = ttsAudioCache.get(cacheKey);
+        const seq = ++ttsPlaybackSeq;
+
+        if (cached) {
+          await playCachedEntryOnAudio(cached, text, chosen, badgeText, seq, true);
+          addLog(`TTS Cache (0ms) ${isRandomMode ? `Acak • ${chosen.styleLabel}` : chosen.shortLabel}: "${text}"`, 'status');
+          return;
+        }
+
+        setTtsStatus('loading', badgeText, `Mengambil suara ${chosen.styleLabel}...`);
+        const fetchPromise = fetchAndCacheTts(text, chosen);
+        let timedOut = false;
+        const timeoutPromise = new Promise((resolve) => {
+          activeTtsFallbackTimer = setTimeout(() => {
+            activeTtsFallbackTimer = null;
+            timedOut = true;
+            resolve(null);
+          }, FAST_TTS_TIMEOUT_MS);
+        });
+
+        const raceResult = await Promise.race([fetchPromise, timeoutPromise]);
+        if (activeTtsFallbackTimer) {
+          clearTimeout(activeTtsFallbackTimer);
+          activeTtsFallbackTimer = null;
+        }
+
+        if (timedOut && !raceResult) {
+          // Biarkan fetchPromise tetap hidup di latar belakang agar masuk cache
+          fetchPromise.catch(() => {});
+          if (settings.allowBrowserFallback && settings.soundEnabled && seq === ttsPlaybackSeq) {
+            addLog(`Sapaan > ${FAST_TTS_TIMEOUT_MS}ms → fallback instan HP (MP3 tetap di-cache)`, 'status');
+            await speakInstantFallback(text, chosen, badgeText, seq);
+            return;
+          }
+          const lateEntry = await fetchPromise;
+          if (!settings.soundEnabled || seq !== ttsPlaybackSeq) return;
+          await playCachedEntryOnAudio(lateEntry, text, chosen, badgeText, seq, false);
+          return;
+        }
+
+        if (!settings.soundEnabled || seq !== ttsPlaybackSeq) return;
+        await playCachedEntryOnAudio(raceResult, text, chosen, badgeText, seq, Boolean(raceResult.fromCache));
+        addLog(`TTS ${isRandomMode ? `Acak • ${chosen.styleLabel}` : chosen.shortLabel}: "${text}"`, 'status');
       }
 
       async function processSpeechQueue() {
@@ -2192,8 +2524,7 @@
           setTtsStatus('err', 'TTS Error', `Gagal /api/tts: ${msg}`);
           addLog(`TTS Neural GAGAL (/api/tts): ${msg}`, 'error');
           if (settings.allowBrowserFallback && settings.soundEnabled) {
-            addLog('Memakai cadangan suara browser (sesuai izin pengguna).', 'status');
-            await speakBrowserFallbackOptIn(nextItem.text);
+            await speakInstantFallback(nextItem.text, nextItem.voicePreset, getIdleTtsBadgeLabel(), ttsPlaybackSeq);
           }
         } finally {
           isSpeaking = false;
@@ -2212,11 +2543,9 @@
         speechQueue = [];
         updateQueueBadge();
         if (cooldownTimer) { clearTimeout(cooldownTimer); cooldownTimer = null; }
-        if (activeTtsAbort) { try { activeTtsAbort.abort(); } catch (_) {} activeTtsAbort = null; }
-        try { el.ttsAudio.pause(); el.ttsAudio.currentTime = 0; } catch (_) {}
+        stopCurrentTtsImmediately();
         revokeActiveTtsUrl();
         isSpeaking = false;
-        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
       }
 
       // =========================
@@ -3645,6 +3974,11 @@
         const slotInfo = slotKey ? VIDEO_SLOT_MAP[slotKey] : null;
         const label = slotInfo ? slotInfo.label : displayGiftName;
         const videoResult = enqueueGiftVideo(slotKey, label, cleanSender);
+        if (settings.giftVoiceEnabled && settings.soundEnabled) {
+          // Putar suara TTS langsung paralel (zero-wait, tanpa menunggu video atau cooldown)
+          const { text, preset } = pilihComboGiftInstan(label, false);
+          playGiftTtsInstant(text, preset);
+        }
 
         const countText = repeatCount > 1 ? ` x${repeatCount}` : '';
         el.giftPopup.className = 'gift-popup accent-horror';
@@ -3664,17 +3998,16 @@
         popupTimer = setTimeout(() => {
           el.giftPopup.classList.remove('visible');
         }, 3400);
-
-        if (settings.giftVoiceEnabled && settings.soundEnabled) {
-          const line = pilihKalimatGiftAcak(cleanSender, label, repeatCount);
-          const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
-          enqueueSpeechText(line, false, preset);
-        }
       }
 
       function triggerClubJoinGhost(name) {
         const cleanName = String(name || 'Teman').replace(/^@+/, '').trim().slice(0, 40) || 'Teman';
         const videoResult = enqueueGiftVideo('club', 'Gabung Club', cleanName);
+        if (settings.giftVoiceEnabled && settings.soundEnabled) {
+          // Putar suara TTS langsung paralel (zero-wait, tanpa menunggu video atau cooldown)
+          const { text, preset } = pilihComboGiftInstan('Club', true);
+          playGiftTtsInstant(text, preset);
+        }
 
         el.clubBannerTitle.textContent = `@${cleanName} mengirim Gabung Club • Hantu Muncul!`;
         el.clubBannerSub.textContent = videoResult.queued
@@ -3686,12 +4019,6 @@
         clubTimer = setTimeout(() => {
           el.clubBanner.classList.remove('visible');
         }, 3200);
-
-        if (settings.giftVoiceEnabled && settings.soundEnabled) {
-          const line = pilihKalimatClubAcak(cleanName);
-          const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
-          enqueueSpeechText(line, true, preset);
-        }
       }
 
       // =========================
@@ -3863,6 +4190,7 @@
         settings.soundEnabled = !settings.soundEnabled;
         saveSettings();
         syncAllHudUI();
+        if (settings.soundEnabled) schedulePreloadTts(250, false);
         addLog(`Suara di HP ini: ${settings.soundEnabled ? 'ON' : 'OFF'}`, 'status');
       });
 
@@ -3872,6 +4200,7 @@
         settings.soundEnabled = !settings.soundEnabled;
         saveSettings();
         syncAllHudUI();
+        if (settings.soundEnabled) schedulePreloadTts(250, false);
       });
 
       el.toggleCameraBtn.addEventListener('click', () => {
@@ -4028,7 +4357,8 @@
         const modeLabel = settings.ttsVoice === 'random'
           ? 'Acak Setiap Gift (Otomatis)'
           : settings.ttsVoice === 'id-ID-ArdiNeural' ? 'Ardi (Laki-laki)' : 'Gadis (Perempuan)';
-        setTtsStatus('ok', getIdleTtsBadgeLabel(), `Mode suara aktif: ${modeLabel}.`);
+        setTtsStatus('ok', getIdleTtsBadgeLabel(), `Mode suara aktif: ${modeLabel}. Memuat cache instan...`);
+        schedulePreloadTts(200, true);
         addLog(`Suara Neural dipilih: ${modeLabel}`, 'status');
       });
 
@@ -4039,11 +4369,8 @@
           saveSettings();
           syncAllHudUI();
         }
-        const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
-        const sampleLine = preset
-          ? pilihKalimatGiftAcak('Rina', 'Mawar', 1)
-          : 'Hai kak Rina, selamat datang ya! Suara neural manusia asli sudah aktif nih.';
-        enqueueSpeechText(sampleLine, true, preset);
+        const { text, preset } = pilihComboGiftInstan('Mawar', false);
+        playGiftTtsInstant(text, preset);
       });
 
       el.checkTtsBtn.addEventListener('click', checkTtsServerHealth);
@@ -4171,11 +4498,12 @@
       updateVideoQueueBadge();
       loadSavedVideosFromDB();
       checkTtsServerHealth();
+      if (settings.soundEnabled) schedulePreloadTts(600, false);
 
       if (settings.cameraEnabled) startCamera();
       else if (settings.bgRemoveEnabled) el.bgModelStatus.textContent = 'Menunggu Kamera';
 
-      addLog('Studio Horor 9:16 siap! Video Hantu Belakang Badan & Neural TTS aktif.', 'status');
+      addLog('Studio Horor 9:16 siap! Cache TTS instan (0 ms) & Video Hantu aktif.', 'status');
     })();
   </script>
 </body>
