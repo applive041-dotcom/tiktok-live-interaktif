@@ -661,6 +661,9 @@
     /* Pengunci ukuran portrait full screen (100vw x 100dvh) saat Mode Bersih / Fullscreen aktif */
     html:fullscreen,
     html:-webkit-full-screen,
+    body:fullscreen,
+    body:-webkit-full-screen,
+    .app-shell:fullscreen,
     body.clean-mode,
     body.clean-mode .app-shell,
     body.clean-mode .stage-frame {
@@ -4427,18 +4430,21 @@
 
       let fullscreenRedrawTimer = null;
 
-      function lockPortraitOrientation() {
+      async function lockPortraitOrientation() {
         try {
           if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock('portrait').catch(() => {});
+            await screen.orientation.lock('portrait-primary').catch(() => {
+              return screen.orientation.lock('portrait').catch(() => {});
+            });
           }
         } catch (_) {}
       }
 
-      function scheduleFullscreenCanvasRedraw(delayMs = 150) {
+      function scheduleFullscreenCanvasRedraw(delayMs = 200) {
         if (fullscreenRedrawTimer) clearTimeout(fullscreenRedrawTimer);
         fullscreenRedrawTimer = setTimeout(() => {
           fullscreenRedrawTimer = null;
+          window.dispatchEvent(new Event('resize'));
           syncCanvasResolution();
           renderStaticBackgroundLayer();
           if (settings.bgRemoveEnabled && mediaStream && el.cameraVideo.readyState >= 2 && el.cameraVideo.videoWidth > 0) {
@@ -4447,25 +4453,29 @@
         }, delayMs);
       }
 
-      // Fullscreen otomatis saat Mode Bersih aktif (kunci orientasi portrait agar Android tidak miring ke landscape)
-      function enterFullscreen() {
+      // Fullscreen otomatis saat Mode Bersih aktif (kunci orientasi portrait-primary / portrait agar Android tidak berputar landscape)
+      async function masukModeBersih() {
         try {
-          const docEl = document.documentElement;
-          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
-          if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-            const p = req.call(docEl, { navigationUI: 'hide' });
-            lockPortraitOrientation();
-            if (p && typeof p.then === 'function') {
-              p.then(() => {
-                lockPortraitOrientation();
-                scheduleFullscreenCanvasRedraw(150);
-              }).catch(() => {});
+          const rootEl = document.documentElement;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (rootEl.requestFullscreen) {
+              await rootEl.requestFullscreen({ navigationUI: 'hide' });
+            } else if (rootEl.webkitRequestFullscreen) {
+              await rootEl.webkitRequestFullscreen();
+            } else if (rootEl.msRequestFullscreen) {
+              await rootEl.msRequestFullscreen();
             }
-          } else {
-            lockPortraitOrientation();
           }
-        } catch (_) {}
-        scheduleFullscreenCanvasRedraw(150);
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('portrait-primary').catch(() => {
+              return screen.orientation.lock('portrait').catch(() => {});
+            });
+          }
+        } catch (e) {
+          console.log('Fullscreen/orientation:', e);
+        }
+        // Paksa hitung ulang ukuran canvas agar tetap tajam & tidak gepeng
+        scheduleFullscreenCanvasRedraw(200);
       }
 
       function exitFullscreen() {
@@ -4474,18 +4484,18 @@
           if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
             const p = exit.call(document);
             if (p && typeof p.then === 'function') {
-              p.then(() => scheduleFullscreenCanvasRedraw(150)).catch(() => {});
+              p.then(() => scheduleFullscreenCanvasRedraw(200)).catch(() => {});
             }
           }
         } catch (_) {}
-        scheduleFullscreenCanvasRedraw(150);
+        scheduleFullscreenCanvasRedraw(200);
       }
 
       const handleFullscreenStateChange = () => {
         if (document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('clean-mode')) {
           lockPortraitOrientation();
         }
-        scheduleFullscreenCanvasRedraw(150);
+        scheduleFullscreenCanvasRedraw(200);
       };
       document.addEventListener('fullscreenchange', handleFullscreenStateChange);
       document.addEventListener('webkitfullscreenchange', handleFullscreenStateChange);
@@ -4495,7 +4505,7 @@
         closeDrawer();
         settings.cleanMode = true;
         saveSettings();
-        enterFullscreen();
+        masukModeBersih();
       });
 
       el.restorePanelBtn.addEventListener('click', () => {
