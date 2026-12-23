@@ -1803,10 +1803,18 @@
       function loadSettings() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return { ...defaultSettings };
-          return { ...defaultSettings, ...JSON.parse(raw) };
+          if (!raw) return { ...defaultSettings, ttsFastFallbackMigrated: true };
+          const parsed = JSON.parse(raw);
+          const merged = { ...defaultSettings, ...parsed };
+          // Migrasi sekali untuk HP lama yang masih menyimpan allowBrowserFallback: false
+          if (!parsed.ttsFastFallbackMigrated) {
+            merged.allowBrowserFallback = true;
+            merged.ttsFastFallbackMigrated = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch (_) {}
+          }
+          return merged;
         } catch (_) {
-          return { ...defaultSettings };
+          return { ...defaultSettings, ttsFastFallbackMigrated: true };
         }
       }
 
@@ -1909,13 +1917,27 @@
           ttsUnlocked = true;
           try {
             el.ttsAudio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
-            // Unlock ringan di Chrome HP tanpa suara
-            const prev = el.ttsAudio.src;
+            // Unlock ringan di Chrome/Safari HP memakai 1-frame WAV hening
+            const prev = el.ttsAudio.getAttribute('src');
             if (!prev) {
               el.ttsAudio.muted = true;
-              el.ttsAudio.play().catch(() => {});
-              el.ttsAudio.pause();
-              el.ttsAudio.muted = false;
+              el.ttsAudio.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+              const unlockP = el.ttsAudio.play();
+              if (unlockP && typeof unlockP.then === 'function') {
+                unlockP.then(() => {
+                  try {
+                    if (el.ttsAudio.src.startsWith('data:audio/wav')) {
+                      el.ttsAudio.pause();
+                      el.ttsAudio.currentTime = 0;
+                    }
+                    el.ttsAudio.muted = false;
+                  } catch (_) {}
+                }).catch(() => {
+                  try { el.ttsAudio.muted = false; } catch (_) {}
+                });
+              } else {
+                el.ttsAudio.muted = false;
+              }
             }
           } catch (_) {}
         }
@@ -1924,8 +1946,7 @@
       // Audio gift lama & fanfare dihapus — fokus pada Video Hantu (#giftVideo) & Neural TTS
 
       // =========================
-      // EDGE NEURAL TTS (/api/tts -> <audio> MP3 MANUSIA ASLI)
-      // TIDAK FALLBACK DIAM-DIAM KE SUARA ROBOT GOOGLE!
+      // EDGE NEURAL TTS (/api/tts -> CACHE MAP + PRELOAD + FALLBACK INSTAN 700ms)
       // =========================
       function normalizeTtsVoiceMode(val) {
         if (val === 'id-ID-ArdiNeural' || val === 'id-ID-GadisNeural' || val === 'random') return val;
@@ -2350,6 +2371,7 @@
           } else {
             try { audio.currentTime = 0; } catch (_) {}
           }
+          audio.muted = false;
           audio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
           audio.playbackRate = entry.serverAppliedProsody ? 1 : (chosen.playbackRate || 1);
 
@@ -2430,6 +2452,7 @@
               }
               return;
             }
+            addLog(`TTS MP3 (masuk cache) ${chosen.styleLabel}: "${cleanText}"`, 'status');
             return playCachedEntryOnAudio(entry, cleanText, chosen, badgeText, seq, false);
           })
           .catch((err) => {
