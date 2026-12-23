@@ -1380,6 +1380,7 @@
             <div class="field">
               <label class="field-label" for="ttsVoiceSelect">Pilihan Suara (/api/tts Edge Neural)</label>
               <select id="ttsVoiceSelect">
+                <option value="random">🎲 Acak Setiap Gift (Otomatis)</option>
                 <option value="id-ID-GadisNeural">Perempuan Ramah (Gadis)</option>
                 <option value="id-ID-ArdiNeural">Laki-laki Santai (Ardi)</option>
               </select>
@@ -1566,6 +1567,35 @@
         'Halo kak {nama}, yuk ngobrol bareng!'
       ];
 
+      // Variasi kalimat gift tema horor (diacak anti-kembar berurutan)
+      const NATURAL_GIFT_LINES = [
+        'Wah, hati-hati kak {nama}, ada hantu muncul dari {gift}!',
+        'Terima kasih kak {nama}, hantunya langsung keluar nih!',
+        'Jangan nengok ke belakang kak {nama}, {gift} nya manggil hantu!',
+        'Aduh merinding! Makasih banyak kak {nama} buat {gift} nya!',
+        'Waduh gawat kak {nama}, gara-gara {gift} hantunya datang!',
+        'Hiii serem banget! Terima kasih kak {nama} atas {gift} nya!',
+        'Awas di belakang ada yang ngintip! Makasih kak {nama} buat {gift} nya!',
+        'Astaga, hantunya keluar gara-gara {gift} dari kak {nama}!'
+      ];
+
+      const NATURAL_CLUB_LINES = [
+        'Selamat bergabung di club ya kak {nama}! Hati-hati hantunya muncul!',
+        'Wah ada member club baru, kak {nama}! Jangan nengok ke belakang ya!',
+        'Terima kasih sudah gabung club kak {nama}! Hantunya langsung keluar nih!',
+        'Aduh merinding, kak {nama} gabung club dan manggil hantu!'
+      ];
+
+      // Variasi karakter suara Indonesia Edge Neural (Gadis & Ardi + variasi rate & pitch)
+      const VOICE_PRESETS = [
+        { id: 'gadis-ceria', voice: 'id-ID-GadisNeural', shortLabel: 'Gadis', styleLabel: 'Gadis • Ceria', rate: '+8%', pitch: '+6Hz', playbackRate: 1.04 },
+        { id: 'ardi-santai', voice: 'id-ID-ArdiNeural', shortLabel: 'Ardi', styleLabel: 'Ardi • Santai', rate: '-4%', pitch: '-6Hz', playbackRate: 0.97 },
+        { id: 'gadis-misteri', voice: 'id-ID-GadisNeural', shortLabel: 'Gadis', styleLabel: 'Gadis • Misteri', rate: '-10%', pitch: '-8Hz', playbackRate: 0.94 },
+        { id: 'ardi-kaget', voice: 'id-ID-ArdiNeural', shortLabel: 'Ardi', styleLabel: 'Ardi • Kaget', rate: '+10%', pitch: '+7Hz', playbackRate: 1.05 },
+        { id: 'gadis-lembut', voice: 'id-ID-GadisNeural', shortLabel: 'Gadis', styleLabel: 'Gadis • Lembut', rate: '-5%', pitch: '+2Hz', playbackRate: 0.98 },
+        { id: 'ardi-berat', voice: 'id-ID-ArdiNeural', shortLabel: 'Ardi', styleLabel: 'Ardi • Horor Berat', rate: '-12%', pitch: '-12Hz', playbackRate: 0.93 }
+      ];
+
       // Semua gift & Gabung Club fokus hanya pada pemutaran Video Hantu (#giftVideo) sesuai slot IndexedDB
 
       const GIFT_VIDEO_SLOTS = [
@@ -1600,7 +1630,7 @@
         bgRemoveEnabled: true,
         bgPreset: 'neon',
         username: '',
-        ttsVoice: 'id-ID-GadisNeural',
+        ttsVoice: 'random',
         giftVoiceEnabled: true,
         showGiftLegend: true,
         allowBrowserFallback: false,
@@ -1726,6 +1756,10 @@
       let cooldownTimer = null;
       let lastSpokenAt = 0;
       let lastGreetingIdx = -1;
+      let lastGiftLineIdx = -1;
+      let lastClubLineIdx = -1;
+      let suaraTerakhir = '';
+      let voiceGenderTerakhir = '';
       let ttsUnlocked = false;
       let connectedClients = 1;
       const miniEntries = [];
@@ -1883,12 +1917,70 @@
       // EDGE NEURAL TTS (/api/tts -> <audio> MP3 MANUSIA ASLI)
       // TIDAK FALLBACK DIAM-DIAM KE SUARA ROBOT GOOGLE!
       // =========================
+      function normalizeTtsVoiceMode(val) {
+        if (val === 'id-ID-ArdiNeural' || val === 'id-ID-GadisNeural' || val === 'random') return val;
+        return 'random';
+      }
+
+      function pilihSuaraAcak() {
+        // Prioritaskan karakter yang berbeda ID & berbeda gender dari suara sebelumnya
+        let pool = VOICE_PRESETS.filter((p) => p.id !== suaraTerakhir && p.voice !== voiceGenderTerakhir);
+        if (pool.length === 0) {
+          pool = VOICE_PRESETS.filter((p) => p.id !== suaraTerakhir);
+        }
+        if (pool.length === 0) pool = VOICE_PRESETS;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        suaraTerakhir = chosen.id;
+        voiceGenderTerakhir = chosen.voice;
+        return chosen;
+      }
+
+      function getActiveVoicePreset(explicitPreset = null) {
+        if (explicitPreset && explicitPreset.voice) return explicitPreset;
+        const mode = normalizeTtsVoiceMode(settings.ttsVoice);
+        if (mode === 'random') return pilihSuaraAcak();
+        if (mode === 'id-ID-ArdiNeural') {
+          return { id: 'fixed-ardi', voice: 'id-ID-ArdiNeural', shortLabel: 'Ardi', styleLabel: 'Ardi • Tetap', rate: '', pitch: '', playbackRate: 1 };
+        }
+        return { id: 'fixed-gadis', voice: 'id-ID-GadisNeural', shortLabel: 'Gadis', styleLabel: 'Gadis • Tetap', rate: '', pitch: '', playbackRate: 1 };
+      }
+
+      function getIdleTtsBadgeLabel() {
+        const mode = normalizeTtsVoiceMode(settings.ttsVoice);
+        if (mode === 'random') return 'Neural: Acak';
+        return mode === 'id-ID-ArdiNeural' ? 'Neural: Ardi' : 'Neural: Gadis';
+      }
+
+      function pilihKalimatGiftAcak(sender, giftLabel, repeatCount = 1) {
+        const safeSender = String(sender || 'kak').trim().slice(0, 40) || 'kak';
+        const giftText = repeatCount > 1 ? `${repeatCount} ${giftLabel}` : giftLabel;
+        let idx = Math.floor(Math.random() * NATURAL_GIFT_LINES.length);
+        if (NATURAL_GIFT_LINES.length > 1 && idx === lastGiftLineIdx) {
+          idx = (idx + 1 + Math.floor(Math.random() * (NATURAL_GIFT_LINES.length - 1))) % NATURAL_GIFT_LINES.length;
+        }
+        lastGiftLineIdx = idx;
+        return NATURAL_GIFT_LINES[idx]
+          .replace(/\{nama\}/gi, safeSender)
+          .replace(/\{gift\}/gi, giftText);
+      }
+
+      function pilihKalimatClubAcak(name) {
+        const safeName = String(name || 'Teman').trim().slice(0, 40) || 'Teman';
+        let idx = Math.floor(Math.random() * NATURAL_CLUB_LINES.length);
+        if (NATURAL_CLUB_LINES.length > 1 && idx === lastClubLineIdx) {
+          idx = (idx + 1 + Math.floor(Math.random() * (NATURAL_CLUB_LINES.length - 1))) % NATURAL_CLUB_LINES.length;
+        }
+        lastClubLineIdx = idx;
+        return NATURAL_CLUB_LINES[idx].replace(/\{nama\}/gi, safeName);
+      }
+
       async function checkTtsServerHealth() {
         try {
           const resp = await fetch('/api/tts-check', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (resp.ok && data.ok) {
-            setTtsStatus('ok', 'Neural Siap', `Server /api/tts aktif (${data.engine}) • Cache: ${data.cacheEntries || 0} klip.`);
+            const modeLabel = getIdleTtsBadgeLabel();
+            setTtsStatus('ok', modeLabel, `Server /api/tts aktif (${data.engine}) • Cache: ${data.cacheEntries || 0} klip.`);
           } else {
             setTtsStatus('err', 'Server Error', data.error || `HTTP ${resp.status} dari /api/tts-check`);
           }
@@ -1914,7 +2006,7 @@
         el.queueBadge.textContent = `Antrean: ${speechQueue.length}`;
       }
 
-      function enqueueSpeechText(text, priority = false) {
+      function enqueueSpeechText(text, priority = false, voicePreset = null) {
         if (!settings.soundEnabled) return;
         const clean = String(text || '').trim();
         if (!clean) return;
@@ -1929,7 +2021,11 @@
           }
         }
 
-        const entry = { text: clean, priority: Boolean(priority) };
+        const entry = {
+          text: clean,
+          priority: Boolean(priority),
+          voicePreset: getActiveVoicePreset(voicePreset)
+        };
         if (priority) {
           const insertIdx = speechQueue.findIndex((i) => !i.priority);
           if (insertIdx === -1) speechQueue.push(entry);
@@ -1973,12 +2069,19 @@
         });
       }
 
-      async function playNeuralTtsAudio(text) {
-        const voice = settings.ttsVoice === 'id-ID-ArdiNeural' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural';
-        const shortVoice = voice === 'id-ID-ArdiNeural' ? 'Ardi' : 'Gadis';
-        const url = `/api/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}`;
+      async function playNeuralTtsAudio(text, preset = null) {
+        const chosen = getActiveVoicePreset(preset);
+        const isRandomMode = normalizeTtsVoiceMode(settings.ttsVoice) === 'random';
+        const voice = chosen.voice;
+        const shortVoice = chosen.shortLabel;
+        const badgeText = isRandomMode ? `Acak • ${shortVoice}` : `Neural: ${shortVoice}`;
 
-        setTtsStatus('loading', 'Memuat MP3...', `Mengambil suara Neural (${shortVoice})...`);
+        const params = new URLSearchParams({ text, voice });
+        if (chosen.rate) params.set('rate', chosen.rate);
+        if (chosen.pitch) params.set('pitch', chosen.pitch);
+        const url = `/api/tts?${params.toString()}`;
+
+        setTtsStatus('loading', badgeText, `Mengambil suara ${chosen.styleLabel}...`);
 
         const controller = new AbortController();
         activeTtsAbort = controller;
@@ -1986,6 +2089,7 @@
 
         let blob;
         let cacheFlag = '';
+        let serverAppliedProsody = false;
         try {
           const resp = await fetch(url, { signal: controller.signal });
           if (!resp.ok) {
@@ -1993,6 +2097,7 @@
             throw new Error(errBody.error || `HTTP ${resp.status}`);
           }
           cacheFlag = resp.headers.get('X-TTS-Cache') || '';
+          serverAppliedProsody = resp.headers.get('X-TTS-Prosody') === '1';
           const contentType = resp.headers.get('Content-Type') || '';
           if (!contentType.includes('audio')) {
             throw new Error(`Respon bukan audio (${contentType || 'unknown'})`);
@@ -2016,6 +2121,7 @@
           const cleanup = () => {
             audio.onended = null;
             audio.onerror = null;
+            audio.playbackRate = 1;
             revokeActiveTtsUrl();
           };
 
@@ -2035,10 +2141,19 @@
 
           audio.src = activeTtsObjectUrl;
           audio.volume = Math.max(0.05, Math.min(1, settings.sfxVolume / 100));
+          // Jika server sudah menerapkan rate/pitch SSML asli, biarkan playbackRate = 1
+          audio.playbackRate = serverAppliedProsody ? 1 : (chosen.playbackRate || 1);
           audio.onended = finishOk;
           audio.onerror = () => finishErr(new Error('Gagal memutar MP3 di elemen <audio>'));
 
-          setTtsStatus('ok', `Neural: ${shortVoice}`, `Memutar MP3 asli (${Math.round(blob.size / 1024)} KB${cacheFlag ? `, ${cacheFlag}` : ''}): "${text}"`);
+          const prosodyNote = (chosen.rate || chosen.pitch)
+            ? ` • ${chosen.rate || '0%'} / ${chosen.pitch || '0Hz'}`
+            : '';
+          setTtsStatus(
+            'ok',
+            badgeText,
+            `Memutar ${chosen.styleLabel}${prosodyNote} (${Math.round(blob.size / 1024)} KB${cacheFlag ? `, ${cacheFlag}` : ''}): "${text}"`
+          );
           const playPromise = audio.play();
           if (playPromise && typeof playPromise.catch === 'function') {
             playPromise.catch((err) => finishErr(err));
@@ -2047,7 +2162,7 @@
           setTimeout(finishOk, 20000);
         });
 
-        addLog(`TTS Neural OK (${shortVoice}): "${text}"`, 'status');
+        addLog(`TTS ${isRandomMode ? `Acak • ${chosen.styleLabel}` : shortVoice}: "${text}"`, 'status');
       }
 
       async function processSpeechQueue() {
@@ -2071,7 +2186,7 @@
 
         isSpeaking = true;
         try {
-          await playNeuralTtsAudio(nextItem.text);
+          await playNeuralTtsAudio(nextItem.text, nextItem.voicePreset);
         } catch (err) {
           const msg = err?.message || 'error tidak diketahui';
           setTtsStatus('err', 'TTS Error', `Gagal /api/tts: ${msg}`);
@@ -3551,10 +3666,9 @@
         }, 3400);
 
         if (settings.giftVoiceEnabled && settings.soundEnabled) {
-          const line = repeatCount > 1
-            ? `Hati-hati kak ${cleanSender}, ${repeatCount} ${label} bikin hantu muncul!`
-            : `Hati-hati kak ${cleanSender}, ${label} nya bikin hantu muncul!`;
-          enqueueSpeechText(line, false);
+          const line = pilihKalimatGiftAcak(cleanSender, label, repeatCount);
+          const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
+          enqueueSpeechText(line, false, preset);
         }
       }
 
@@ -3574,7 +3688,9 @@
         }, 3200);
 
         if (settings.giftVoiceEnabled && settings.soundEnabled) {
-          enqueueSpeechText(`Selamat bergabung di club ya kak ${cleanName}! Hati-hati hantunya muncul!`, true);
+          const line = pilihKalimatClubAcak(cleanName);
+          const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
+          enqueueSpeechText(line, true, preset);
         }
       }
 
@@ -3907,9 +4023,13 @@
 
       // Neural TTS controls
       el.ttsVoiceSelect.addEventListener('change', () => {
-        settings.ttsVoice = el.ttsVoiceSelect.value === 'id-ID-ArdiNeural' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural';
+        settings.ttsVoice = normalizeTtsVoiceMode(el.ttsVoiceSelect.value);
         saveSettings();
-        addLog(`Suara Neural dipilih: ${settings.ttsVoice === 'id-ID-ArdiNeural' ? 'Ardi (Laki-laki)' : 'Gadis (Perempuan)'}`, 'status');
+        const modeLabel = settings.ttsVoice === 'random'
+          ? 'Acak Setiap Gift (Otomatis)'
+          : settings.ttsVoice === 'id-ID-ArdiNeural' ? 'Ardi (Laki-laki)' : 'Gadis (Perempuan)';
+        setTtsStatus('ok', getIdleTtsBadgeLabel(), `Mode suara aktif: ${modeLabel}.`);
+        addLog(`Suara Neural dipilih: ${modeLabel}`, 'status');
       });
 
       el.testNeuralBtn.addEventListener('click', () => {
@@ -3919,7 +4039,11 @@
           saveSettings();
           syncAllHudUI();
         }
-        enqueueSpeechText('Hai kak Rina, selamat datang ya! Suara neural manusia asli sudah aktif nih.', true);
+        const preset = normalizeTtsVoiceMode(settings.ttsVoice) === 'random' ? pilihSuaraAcak() : null;
+        const sampleLine = preset
+          ? pilihKalimatGiftAcak('Rina', 'Mawar', 1)
+          : 'Hai kak Rina, selamat datang ya! Suara neural manusia asli sudah aktif nih.';
+        enqueueSpeechText(sampleLine, true, preset);
       });
 
       el.checkTtsBtn.addEventListener('click', checkTtsServerHealth);
@@ -4027,7 +4151,8 @@
       // RESTORE STATE AWAL
       // =========================
       el.usernameInput.value = settings.username || '';
-      el.ttsVoiceSelect.value = settings.ttsVoice === 'id-ID-ArdiNeural' ? 'id-ID-ArdiNeural' : 'id-ID-GadisNeural';
+      settings.ttsVoice = normalizeTtsVoiceMode(settings.ttsVoice);
+      el.ttsVoiceSelect.value = settings.ttsVoice;
       el.giftVoiceToggle.checked = settings.giftVoiceEnabled !== false;
       el.showLegendToggle.checked = settings.showGiftLegend !== false;
       el.allowBrowserFallbackToggle.checked = Boolean(settings.allowBrowserFallback);

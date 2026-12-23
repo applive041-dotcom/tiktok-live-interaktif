@@ -118,7 +118,27 @@ function setCachedTts(key, buf) {
   }
 }
 
-async function synthesizeEdgeTts(text, voice) {
+function sanitizeTtsRate(val) {
+  const s = typeof val === 'string' ? val.trim() : '';
+  const m = s.match(/^([+-]?)(\d{1,2})%$/);
+  if (!m) return '';
+  const sign = m[1] === '-' ? -1 : 1;
+  const num = Math.min(25, Math.max(0, Number(m[2]) || 0));
+  if (num === 0) return '';
+  return `${sign < 0 ? '-' : '+'}${num}%`;
+}
+
+function sanitizeTtsPitch(val) {
+  const s = typeof val === 'string' ? val.trim() : '';
+  const m = s.match(/^([+-]?)(\d{1,2})Hz$/i);
+  if (!m) return '';
+  const sign = m[1] === '-' ? -1 : 1;
+  const num = Math.min(25, Math.max(0, Number(m[2]) || 0));
+  if (num === 0) return '';
+  return `${sign < 0 ? '-' : '+'}${num}Hz`;
+}
+
+async function synthesizeEdgeTts(text, voice, prosody = {}) {
   if (!MsEdgeTTS) {
     throw new Error('Library msedge-tts belum tersedia.');
   }
@@ -165,7 +185,12 @@ async function synthesizeEdgeTts(text, voice) {
         await tts.setMetadata(voice, TTS_OUTPUT_FORMAT);
         if (settled) return;
 
-        const { audioStream } = tts.toStream(text);
+        const streamOpts = {};
+        if (prosody.rate) streamOpts.rate = prosody.rate;
+        if (prosody.pitch) streamOpts.pitch = prosody.pitch;
+        const { audioStream } = Object.keys(streamOpts).length > 0
+          ? tts.toStream(text, streamOpts)
+          : tts.toStream(text);
         const chunks = [];
 
         audioStream.on('data', (chunk) => {
@@ -191,11 +216,11 @@ async function synthesizeEdgeTts(text, voice) {
   });
 }
 
-async function synthesizeWithRetry(text, voice, attempts = 2) {
+async function synthesizeWithRetry(text, voice, attempts = 2, prosody = {}) {
   let lastErr = null;
   for (let i = 0; i < attempts; i++) {
     try {
-      return await synthesizeEdgeTts(text, voice);
+      return await synthesizeEdgeTts(text, voice, prosody);
     } catch (err) {
       lastErr = err;
       if (i < attempts - 1) {
@@ -240,6 +265,13 @@ app.get('/api/tts', async (req, res) => {
     return res.status(503).json({ error: 'Layanan Edge Neural TTS tidak tersedia di server.' });
   }
 
+  const rate = sanitizeTtsRate(req.query.rate);
+  const pitch = sanitizeTtsPitch(req.query.pitch);
+  const prosody = {};
+  if (rate) prosody.rate = rate;
+  if (pitch) prosody.pitch = pitch;
+  const hasProsody = Object.keys(prosody).length > 0;
+
   const sendMp3 = (buf, fromCache) => {
     res.setHeader('Content-Type', 'audio/mpeg');
     res.setHeader('Content-Length', String(buf.length));
@@ -247,20 +279,21 @@ app.get('/api/tts', async (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.setHeader('X-TTS-Engine', 'msedge-tts');
     res.setHeader('X-TTS-Voice', voice);
+    res.setHeader('X-TTS-Prosody', hasProsody ? '1' : '0');
     res.setHeader('X-TTS-Cache', fromCache ? 'HIT' : 'MISS');
     return res.status(200).end(buf);
   };
 
-  const cacheKey = `${voice}:${cleanText}`;
+  const cacheKey = `${voice}|${rate || '0%'}|${pitch || '0Hz'}:${cleanText}`;
   const cached = getCachedTts(cacheKey);
   if (cached) {
     return sendMp3(cached, true);
   }
 
   try {
-    const audioBuffer = await synthesizeWithRetry(cleanText, voice, 2);
+    const audioBuffer = await synthesizeWithRetry(cleanText, voice, 2, prosody);
     setCachedTts(cacheKey, audioBuffer);
-    console.log(`[TTS] OK ${voice} (${audioBuffer.length} bytes): "${cleanText.slice(0, 60)}"`);
+    console.log(`[TTS] OK ${voice} (${rate || '0%'}/${pitch || '0Hz'}, ${audioBuffer.length} bytes): "${cleanText.slice(0, 60)}"`);
     return sendMp3(audioBuffer, false);
   } catch (err) {
     console.warn(`[TTS] Gagal sintesis (${voice}):`, err?.message || err);
