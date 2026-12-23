@@ -1021,10 +1021,31 @@
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 360px;
-      overflow-y: auto;
       padding-right: 2px;
     }
+
+    .custom-slot-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .custom-slot-bar input {
+      min-width: 0;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .custom-slot-msg {
+      font-size: 10.5px;
+      line-height: 1.3;
+      min-height: 14px;
+      color: var(--text-muted);
+    }
+
+    .custom-slot-msg.err { color: #fca5a5; }
+    .custom-slot-msg.ok { color: #a7f3d0; }
 
     .video-slot-card {
       display: flex;
@@ -1036,9 +1057,47 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
+    .video-slot-card.is-fallback {
+      border: 1px dashed rgba(192, 132, 252, 0.65);
+      background: rgba(59, 18, 84, 0.34);
+    }
+
+    .video-slot-card.is-custom {
+      border-color: rgba(56, 189, 248, 0.42);
+      background: rgba(12, 36, 56, 0.34);
+    }
+
     .video-slot-card.has-video {
-      border-color: rgba(244, 63, 94, 0.5);
+      border-color: rgba(244, 63, 94, 0.55);
+      border-style: solid;
       background: rgba(48, 12, 26, 0.34);
+    }
+
+    .video-slot-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(192, 132, 252, 0.25);
+      color: #f3e8ff;
+      letter-spacing: 0.02em;
+    }
+
+    .video-slot-tag.custom {
+      background: rgba(56, 189, 248, 0.22);
+      color: #bae6fd;
+    }
+
+    .video-slot-remove-slot {
+      padding: 2px 6px;
+      font-size: 9.5px;
+      border-radius: 5px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fecaca;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .video-slot-top {
@@ -1531,6 +1590,14 @@
                 <span id="volumeVal" class="mono-val">85%</span>
               </div>
             </div>
+            <div class="field">
+              <label class="field-label" for="customGiftNameInput">+ Tambah Gift Custom</label>
+              <div class="custom-slot-bar">
+                <input id="customGiftNameInput" type="text" maxlength="32" placeholder="Nama gift TikTok (mis: Bunga, Kucing, Galaxy)" />
+                <button id="addCustomGiftBtn" type="button" class="btn btn-sm btn-primary">+ Tambah Slot</button>
+              </div>
+              <div id="customSlotFeedback" class="custom-slot-msg"></div>
+            </div>
             <div id="videoSlotsContainer" class="video-slots-list"></div>
           </div>
 
@@ -1616,6 +1683,17 @@
         { key: 'club', label: 'Gabung Club', emoji: '🎉', testName: 'Club', isClub: true, keywords: ['club', 'sub', 'fan club'] }
       ];
 
+      const DEFAULT_FALLBACK_SLOT_KEY = 'default_other';
+      const DEFAULT_FALLBACK_SLOT = {
+        key: DEFAULT_FALLBACK_SLOT_KEY,
+        label: 'Gift Lainnya (Semua Gift di Luar Daftar)',
+        shortLabel: 'Gift Lainnya',
+        emoji: '👻',
+        testName: 'Gift Misteri',
+        isFallback: true,
+        keywords: []
+      };
+
       const VIDEO_SLOT_MAP = Object.fromEntries(GIFT_VIDEO_SLOTS.map((s) => [s.key, s]));
       const SERVER_TEST_GIFT_KEYS = new Set(['rose', 'donut', 'coffee', 'heart', 'cap', 'crown', 'rocket', 'icecream', 'kiss']);
       const MAX_VIDEO_QUEUE = 12;
@@ -1639,12 +1717,31 @@
         sfxVolume: 85,
         cleanMode: false,
         giftVideoSoundEnabled: false,
-        giftVideoModes: {}
+        giftVideoModes: {},
+        customGiftSlots: []
       };
 
       let settings = loadSettings();
       if (!settings.giftVideoModes || typeof settings.giftVideoModes !== 'object') {
         settings.giftVideoModes = {};
+      }
+      if (!Array.isArray(settings.customGiftSlots)) {
+        settings.customGiftSlots = [];
+      } else {
+        settings.customGiftSlots = settings.customGiftSlots
+          .filter((s) => s && typeof s.key === 'string' && s.key.startsWith('custom_') && typeof s.label === 'string' && s.label.trim())
+          .map((s) => {
+            const cleanLabel = s.label.trim().slice(0, 32);
+            const lower = cleanLabel.toLowerCase();
+            return {
+              key: s.key,
+              label: cleanLabel,
+              emoji: '✨',
+              testName: cleanLabel,
+              keywords: Array.isArray(s.keywords) && s.keywords.length > 0 ? s.keywords : [lower],
+              isCustom: true
+            };
+          });
       }
 
       const el = {
@@ -1735,6 +1832,9 @@
         videoDbStatus: document.getElementById('videoDbStatus'),
         stopGiftVideoBtn: document.getElementById('stopGiftVideoBtn'),
         resetAllVideosBtn: document.getElementById('resetAllVideosBtn'),
+        customGiftNameInput: document.getElementById('customGiftNameInput'),
+        addCustomGiftBtn: document.getElementById('addCustomGiftBtn'),
+        customSlotFeedback: document.getElementById('customSlotFeedback'),
         videoSlotsContainer: document.getElementById('videoSlotsContainer'),
         volumeSlider: document.getElementById('volumeSlider'),
         volumeVal: document.getElementById('volumeVal'),
@@ -3509,20 +3609,101 @@
       // PEMETAAN SLOT VIDEO GIFT HANTU (INDEXEDDB)
       // =========================
 
+      function getAllVideoSlots() {
+        return [
+          DEFAULT_FALLBACK_SLOT,
+          ...GIFT_VIDEO_SLOTS,
+          ...(Array.isArray(settings.customGiftSlots) ? settings.customGiftSlots : [])
+        ];
+      }
+
+      function getVideoSlotByKey(key) {
+        if (!key) return null;
+        if (key === DEFAULT_FALLBACK_SLOT_KEY) return DEFAULT_FALLBACK_SLOT;
+        if (VIDEO_SLOT_MAP[key]) return VIDEO_SLOT_MAP[key];
+        const custom = Array.isArray(settings.customGiftSlots)
+          ? settings.customGiftSlots.find((s) => s.key === key)
+          : null;
+        return custom || null;
+      }
+
+      function setCustomSlotFeedback(text = '', type = '') {
+        if (!el.customSlotFeedback) return;
+        el.customSlotFeedback.textContent = text;
+        el.customSlotFeedback.className = 'custom-slot-msg' + (type ? ` ${type}` : '');
+      }
+
+      function createCustomGiftSlot(rawName) {
+        const cleanLabel = String(rawName || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+        if (!cleanLabel) {
+          setCustomSlotFeedback('Ketik nama gift TikTok terlebih dahulu (contoh: Galaxy).', 'err');
+          return false;
+        }
+        const slug = cleanLabel
+          .toLowerCase()
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        if (!slug) {
+          setCustomSlotFeedback('Nama gift harus mengandung huruf atau angka.', 'err');
+          return false;
+        }
+        const key = `custom_${slug}`;
+        const lower = cleanLabel.toLowerCase();
+        const duplicate = getAllVideoSlots().some(
+          (s) => s.key === key || (!s.isFallback && s.label.toLowerCase() === lower)
+        );
+        if (duplicate) {
+          setCustomSlotFeedback(`Slot "${cleanLabel}" sudah ada di daftar.`, 'err');
+          return false;
+        }
+        const newSlot = {
+          key,
+          label: cleanLabel,
+          emoji: '✨',
+          testName: cleanLabel,
+          keywords: [lower],
+          isCustom: true
+        };
+        settings.customGiftSlots.push(newSlot);
+        saveSettings();
+        renderVideoSlotsUI();
+        updateVideoDbStatus();
+        setCustomSlotFeedback(`Slot "${cleanLabel}" ditambahkan & tersimpan permanen.`, 'ok');
+        addLog(`✨ Slot gift custom ditambahkan: ${cleanLabel} (tersimpan permanen).`, 'status');
+        return true;
+      }
+
       function resolveVideoSlotKey(giftName, explicitKey, isClubEvent = false) {
         if (isClubEvent) return 'club';
         const lower = String(giftName || '').toLowerCase();
-        // Prioritaskan keyword spesifik (panda, kacamata, buket, parfum, paus, singa) dulu
+
+        // 1) Cek slot custom buatan pengguna lebih dulu agar kata kunci spesifik langsung menang
+        if (Array.isArray(settings.customGiftSlots)) {
+          for (const slot of settings.customGiftSlots) {
+            if (slot && Array.isArray(slot.keywords) && slot.keywords.some((kw) => kw && lower.includes(kw))) {
+              return slot.key;
+            }
+          }
+        }
+
+        // 2) Prioritaskan keyword spesifik bawaan (panda, kacamata, buket, parfum, paus, singa)
         const specificOrder = ['panda', 'glasses', 'bouquet', 'perfume', 'whale', 'lion', 'club'];
         for (const key of specificOrder) {
           const slot = VIDEO_SLOT_MAP[key];
           if (slot && slot.keywords.some((kw) => lower.includes(kw))) return key;
         }
-        if (explicitKey && VIDEO_SLOT_MAP[explicitKey]) return explicitKey;
+
+        if (explicitKey && getVideoSlotByKey(explicitKey)) return explicitKey;
+
+        // 3) Cek seluruh slot bawaan lainnya
         for (const slot of GIFT_VIDEO_SLOTS) {
           if (slot.keywords.some((kw) => lower.includes(kw))) return slot.key;
         }
-        return null;
+
+        // 4) Fallback ke slot "Gift Lainnya" jika gift di luar daftar
+        return DEFAULT_FALLBACK_SLOT_KEY;
       }
 
       function getSlotMode(slotKey) {
@@ -3650,11 +3831,14 @@
           el.videoDbStatus.style.color = isError ? '#fecaca' : '#a7f3d0';
           return;
         }
+        const totalSlots = getAllVideoSlots().length;
+        const customCount = Array.isArray(settings.customGiftSlots) ? settings.customGiftSlots.length : 0;
         const total = Object.keys(giftVideoFiles).length;
         const saved = Object.values(giftVideoFiles).filter((entry) => entry && entry.saved).length;
+        const customNote = customCount > 0 ? ` • ${customCount} custom` : '';
         el.videoDbStatus.textContent = total === 0
-          ? '💾 Penyimpanan Permanen (IndexedDB): 0 video tersimpan'
-          : `💾 Penyimpanan Permanen: ${saved}/${total} video tersimpan (aman saat refresh)`;
+          ? `💾 ${totalSlots} slot siap (1 Gift Lainnya + 16 bawaan${customNote}) • 0 video tersimpan`
+          : `💾 ${totalSlots} slot (${saved}/${total} video tersimpan permanen${customNote})`;
         el.videoDbStatus.style.color = '#a7f3d0';
       }
 
@@ -3664,7 +3848,9 @@
           let loadedCount = 0;
 
           records.forEach((rec) => {
-            if (!rec || !rec.key || !rec.blob || !VIDEO_SLOT_MAP[rec.key]) return;
+            if (!rec || !rec.key || !rec.blob) return;
+            // Pulihkan video untuk slot Gift Lainnya, 16 slot bawaan, dan seluruh slot custom buatan pengguna
+            if (!getVideoSlotByKey(rec.key)) return;
             if (giftVideoFiles[rec.key]?.url) {
               try { URL.revokeObjectURL(giftVideoFiles[rec.key].url); } catch (_) {}
             }
@@ -3695,19 +3881,36 @@
         if (!el.videoSlotsContainer) return;
         el.videoSlotsContainer.textContent = '';
 
-        GIFT_VIDEO_SLOTS.forEach((slot) => {
+        getAllVideoSlots().forEach((slot) => {
           const fileEntry = giftVideoFiles[slot.key] || null;
           const mode = getSlotMode(slot.key);
 
           const card = document.createElement('div');
-          card.className = 'video-slot-card' + (fileEntry ? ' has-video' : '');
+          card.className = 'video-slot-card'
+            + (slot.isFallback ? ' is-fallback' : '')
+            + (slot.isCustom ? ' is-custom' : '')
+            + (fileEntry ? ' has-video' : '');
 
           const top = document.createElement('div');
           top.className = 'video-slot-top';
 
-          const title = document.createElement('span');
-          title.className = 'video-slot-title';
-          title.textContent = `${slot.emoji} ${slot.label}`;
+          const titleWrap = document.createElement('span');
+          titleWrap.className = 'video-slot-title';
+          titleWrap.style.minWidth = '0';
+          titleWrap.style.flexShrink = '0';
+          titleWrap.textContent = `${slot.emoji} ${slot.shortLabel || slot.label}`;
+
+          if (slot.isFallback) {
+            const tag = document.createElement('span');
+            tag.className = 'video-slot-tag';
+            tag.textContent = 'Default';
+            titleWrap.appendChild(tag);
+          } else if (slot.isCustom) {
+            const tag = document.createElement('span');
+            tag.className = 'video-slot-tag custom';
+            tag.textContent = 'Custom';
+            titleWrap.appendChild(tag);
+          }
 
           const status = document.createElement('span');
           status.className = 'video-slot-status' + (fileEntry ? ' ready' : '');
@@ -3715,16 +3918,45 @@
             status.textContent = fileEntry.saving
               ? `⏳ Menyimpan ${fileEntry.name}...`
               : fileEntry.saved
-                ? `✅ ${fileEntry.name} (Tersimpan)`
+                ? `✅ ${fileEntry.name}`
                 : fileEntry.name;
             status.title = fileEntry.name;
           } else {
-            status.textContent = 'Belum ada video';
-            status.title = 'Belum ada video';
+            status.textContent = slot.isFallback ? 'Fallback jika gift belum ada video' : 'Belum ada video';
+            status.title = status.textContent;
           }
 
-          top.appendChild(title);
+          top.appendChild(titleWrap);
           top.appendChild(status);
+
+          if (slot.isCustom) {
+            const removeSlotBtn = document.createElement('button');
+            removeSlotBtn.type = 'button';
+            removeSlotBtn.className = 'video-slot-remove-slot';
+            removeSlotBtn.title = `Hapus slot custom ${slot.label}`;
+            removeSlotBtn.textContent = '✕';
+            removeSlotBtn.addEventListener('click', async () => {
+              const removedEntry = giftVideoFiles[slot.key];
+              if (removedEntry?.url) {
+                if (el.giftVideo.getAttribute('src') === removedEntry.url) {
+                  stopCurrentGiftVideo(false);
+                }
+                try { URL.revokeObjectURL(removedEntry.url); } catch (_) {}
+              }
+              delete giftVideoFiles[slot.key];
+              giftVideoQueue = giftVideoQueue.filter((item) => item.slotKey !== slot.key);
+              settings.customGiftSlots = settings.customGiftSlots.filter((s) => s.key !== slot.key);
+              delete settings.giftVideoModes[slot.key];
+              saveSettings();
+              try { await idbDeleteGiftVideo(slot.key); } catch (_) {}
+              updateVideoQueueBadge();
+              updateVideoDbStatus();
+              renderVideoSlotsUI();
+              setCustomSlotFeedback(`Slot custom "${slot.label}" dihapus.`, 'ok');
+              addLog(`Slot gift custom "${slot.label}" beserta videonya dihapus.`, 'status');
+            });
+            top.appendChild(removeSlotBtn);
+          }
 
           const controls = document.createElement('div');
           controls.className = 'video-slot-controls';
@@ -3809,10 +4041,10 @@
               });
             } else {
               addLog(
-                `${slot.emoji} @Ahmad mengirim ${slot.label} • Hantu Muncul! (Tes)`,
+                `${slot.emoji} @Ahmad mengirim ${slot.shortLabel || slot.label} • Hantu Muncul! (Tes)`,
                 'rose',
                 '@Ahmad',
-                `mengirim ${slot.label} • Hantu Muncul!`
+                `mengirim ${slot.shortLabel || slot.label} • Hantu Muncul!`
               );
               triggerGhostVideoForGift(slot.testName, 'Ahmad', 1, slot.key);
             }
@@ -3876,25 +4108,30 @@
       }
 
       function enqueueGiftVideo(slotKey, displayLabel, senderName) {
-        const fileEntry = slotKey ? giftVideoFiles[slotKey] : null;
-        if (!fileEntry || !fileEntry.url) return { queued: false, position: 0 };
+        const primaryEntry = slotKey ? giftVideoFiles[slotKey] : null;
+        const fallbackEntry = giftVideoFiles[DEFAULT_FALLBACK_SLOT_KEY] || null;
+        const useFallback = (!primaryEntry || !primaryEntry.url) && Boolean(fallbackEntry && fallbackEntry.url);
+        const chosenKey = useFallback ? DEFAULT_FALLBACK_SLOT_KEY : slotKey;
+        const fileEntry = useFallback ? fallbackEntry : primaryEntry;
+        if (!fileEntry || !fileEntry.url) return { queued: false, position: 0, usedFallback: false };
 
         if (giftVideoQueue.length >= MAX_VIDEO_QUEUE) {
           giftVideoQueue.shift();
         }
-        const mode = getSlotMode(slotKey);
+        const mode = getSlotMode(chosenKey);
         giftVideoQueue.push({
-          slotKey,
+          slotKey: chosenKey,
           url: fileEntry.url,
           name: fileEntry.name,
           mode,
           displayLabel,
-          senderName
+          senderName,
+          usedFallback: useFallback
         });
         const position = giftVideoQueue.length + (isPlayingGiftVideo ? 1 : 0);
         updateVideoQueueBadge();
         processGiftVideoQueue();
-        return { queued: true, position, mode };
+        return { queued: true, position, mode, usedFallback: useFallback };
       }
 
       function processGiftVideoQueue() {
@@ -3994,7 +4231,7 @@
       function triggerGhostVideoForGift(displayGiftName, senderName, repeatCount = 1, explicitSlotKey = null) {
         const cleanSender = String(senderName || 'Penonton').replace(/^@+/, '');
         const slotKey = explicitSlotKey || resolveVideoSlotKey(displayGiftName, null, false);
-        const slotInfo = slotKey ? VIDEO_SLOT_MAP[slotKey] : null;
+        const slotInfo = slotKey && slotKey !== DEFAULT_FALLBACK_SLOT_KEY ? getVideoSlotByKey(slotKey) : null;
         const label = slotInfo ? slotInfo.label : displayGiftName;
         const videoResult = enqueueGiftVideo(slotKey, label, cleanSender);
         if (settings.giftVoiceEnabled && settings.soundEnabled) {
@@ -4009,9 +4246,10 @@
         el.giftPopupName.textContent = `@${cleanSender} mengirim ${label}${countText} • Hantu Muncul!`;
         if (videoResult.queued) {
           const posLabel = videoResult.position > 1 ? `Antrean #${videoResult.position} • ` : '';
-          el.giftPopupSender.textContent = `(${posLabel}${videoResult.mode === 'front' ? 'Overlay Depan Badan' : 'Di Belakang Badan'})`;
+          const fbLabel = videoResult.usedFallback ? 'Video Gift Lainnya • ' : '';
+          el.giftPopupSender.textContent = `(${posLabel}${fbLabel}${videoResult.mode === 'front' ? 'Overlay Depan Badan' : 'Di Belakang Badan'})`;
         } else {
-          el.giftPopupSender.textContent = '(Belum ada video — upload di Pengaturan Video Gift Custom)';
+          el.giftPopupSender.textContent = '(Belum ada video — isi slot ini atau Gift Lainnya)';
         }
 
         void el.giftPopup.offsetWidth;
@@ -4129,7 +4367,7 @@
         const giftName = String(data?.giftName || 'Gift');
         const repeatCount = Math.max(1, Number(data?.repeatCount) || 1);
         const slotKey = resolveVideoSlotKey(giftName, data?.effectKey, false);
-        const slotInfo = slotKey ? VIDEO_SLOT_MAP[slotKey] : null;
+        const slotInfo = slotKey && slotKey !== DEFAULT_FALLBACK_SLOT_KEY ? getVideoSlotByKey(slotKey) : null;
         const label = slotInfo ? slotInfo.label : giftName;
         const emoji = slotInfo ? slotInfo.emoji : '👻';
         const countText = repeatCount > 1 ? ` x${repeatCount}` : '';
@@ -4441,6 +4679,20 @@
       el.stopGiftVideoBtn.addEventListener('click', () => {
         stopCurrentGiftVideo(true);
         addLog('Video gift hantu & antrean dihentikan.', 'status');
+      });
+
+      el.addCustomGiftBtn.addEventListener('click', () => {
+        if (createCustomGiftSlot(el.customGiftNameInput.value)) {
+          el.customGiftNameInput.value = '';
+          el.customGiftNameInput.focus();
+        }
+      });
+
+      el.customGiftNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          el.addCustomGiftBtn.click();
+        }
       });
 
       // Reset Semua Video (2 ketuk untuk konfirmasi tanpa window.confirm)
