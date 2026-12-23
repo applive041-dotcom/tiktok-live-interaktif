@@ -1245,7 +1245,7 @@
           <li>👑 Mahkota = Keluar Hantu</li>
           <li>🚀 Roket = Keluar Hantu</li>
           <li>🍦 Es Krim = Keluar Hantu</li>
-          <li>🎉 Club = Keluar Hantu</li>
+          <li>🧡 Love Oren = Keluar Hantu</li>
         </ul>
       </aside>
 
@@ -1258,10 +1258,10 @@
         </div>
       </div>
 
-      <!-- BANNER GABUNG CLUB (TEMA HOROR SERAGAM) -->
+      <!-- BANNER LOVE OREN / GABUNG CLUB (TEMA HOROR SERAGAM) -->
       <div id="clubBanner" class="club-banner" role="status" aria-live="polite">
-        <div class="club-banner-badge">👻 GABUNG CLUB • KELUAR HANTU</div>
-        <div id="clubBannerTitle" class="club-banner-title">@Nama bergabung club • Hantu Muncul!</div>
+        <div class="club-banner-badge">🧡 LOVE OREN / GABUNG CLUB • KELUAR HANTU</div>
+        <div id="clubBannerTitle" class="club-banner-title">@Nama bergabung Club (Love Oren)! • Hantu Muncul!</div>
         <div id="clubBannerSub" class="club-banner-sub">(Video hantu di belakang badan)</div>
       </div>
 
@@ -1397,7 +1397,7 @@
             </div>
             <div class="grid-2">
               <button id="testGreetingBtn" type="button" class="btn btn-sm btn-active">👋 Tes Sapaan</button>
-              <button id="testClubJoinBtn" type="button" class="btn btn-sm btn-ghost">👻 Tes Gabung Club</button>
+              <button id="testClubJoinBtn" type="button" class="btn btn-sm btn-ghost">🧡 Tes Love Oren / Gabung</button>
             </div>
             <div class="grid-3">
               <button type="button" class="btn gift-test-btn" data-test-gift="rose" data-test-name="Rose">
@@ -1680,7 +1680,7 @@
         { key: 'rocket', label: 'Roket', emoji: '🚀', testName: 'Rocket', keywords: ['rocket', 'roket', 'plane', 'pesawat', 'jet', 'spaceship', 'missile'] },
         { key: 'whale', label: 'Paus', emoji: '🐋', testName: 'Whale', keywords: ['whale', 'paus'] },
         { key: 'lion', label: 'Singa', emoji: '🦁', testName: 'Lion', keywords: ['lion', 'singa'] },
-        { key: 'club', label: 'Gabung Club', emoji: '🎉', testName: 'Club', isClub: true, keywords: ['club', 'sub', 'fan club'] }
+        { key: 'club', label: 'Love Oren (Heart Me / Gabung)', emoji: '🧡', testName: 'Heart Me', isClub: true, keywords: ['heart me', 'heartme', 'team heart', 'love oren', 'club', 'sub', 'fan club'] }
       ];
 
       const DEFAULT_FALLBACK_SLOT_KEY = 'default_other';
@@ -3688,8 +3688,8 @@
           }
         }
 
-        // 2) Prioritaskan keyword spesifik bawaan (panda, kacamata, buket, parfum, paus, singa)
-        const specificOrder = ['panda', 'glasses', 'bouquet', 'perfume', 'whale', 'lion', 'club'];
+        // 2) Prioritaskan Love Oren / Heart Me / Club lebih dulu agar tidak tertukar dengan slot Hati, lalu keyword spesifik lainnya
+        const specificOrder = ['club', 'panda', 'glasses', 'bouquet', 'perfume', 'whale', 'lion'];
         for (const key of specificOrder) {
           const slot = VIDEO_SLOT_MAP[key];
           if (slot && slot.keywords.some((kw) => lower.includes(kw))) return key;
@@ -4263,17 +4263,21 @@
 
       function triggerClubJoinGhost(name) {
         const cleanName = String(name || 'Teman').replace(/^@+/, '').trim().slice(0, 40) || 'Teman';
-        const videoResult = enqueueGiftVideo('club', 'Gabung Club', cleanName);
+        const videoResult = enqueueGiftVideo('club', 'Love Oren (Heart Me / Gabung)', cleanName);
         if (settings.giftVoiceEnabled && settings.soundEnabled) {
           // Putar suara TTS langsung paralel (zero-wait, tanpa menunggu video atau cooldown)
           const { text, preset } = pilihComboGiftInstan('Club', true);
           playGiftTtsInstant(text, preset);
         }
 
-        el.clubBannerTitle.textContent = `@${cleanName} mengirim Gabung Club • Hantu Muncul!`;
-        el.clubBannerSub.textContent = videoResult.queued
-          ? `(${videoResult.mode === 'front' ? 'Overlay Depan Badan' : 'Di Belakang Badan'})`
-          : '(Belum ada video — upload di Pengaturan Video Gift Custom)';
+        el.clubBannerTitle.textContent = `@${cleanName} bergabung Club (Love Oren)! • Hantu Muncul!`;
+        if (videoResult.queued) {
+          const posLabel = videoResult.position > 1 ? `Antrean #${videoResult.position} • ` : '';
+          const fbLabel = videoResult.usedFallback ? 'Video Gift Lainnya • ' : '';
+          el.clubBannerSub.textContent = `(${posLabel}${fbLabel}${videoResult.mode === 'front' ? 'Overlay Depan Badan' : 'Di Belakang Badan'})`;
+        } else {
+          el.clubBannerSub.textContent = '(Belum ada video — isi slot Love Oren atau Gift Lainnya)';
+        }
         el.clubBanner.classList.add('visible');
 
         clearTimeout(clubTimer);
@@ -4358,7 +4362,7 @@
 
       socket.on('club_join', (data) => {
         const name = String(data?.name || data?.uniqueId || 'Penonton').replace(/^@+/, '');
-        addLog(`@${name} mengirim Gabung Club • Hantu Muncul!${data?.isTest ? ' (Tes)' : ''}`, 'club', `@${name}`, 'mengirim Gabung Club • Hantu Muncul!');
+        addLog(`🧡 @${name} bergabung Club (Love Oren)! • Hantu Muncul!${data?.isTest ? ' (Tes)' : ''}`, 'club', `@${name}`, 'bergabung Club (Love Oren)! • Hantu Muncul!');
         triggerClubJoinGhost(name);
       });
 
@@ -4367,6 +4371,13 @@
         const giftName = String(data?.giftName || 'Gift');
         const repeatCount = Math.max(1, Number(data?.repeatCount) || 1);
         const slotKey = resolveVideoSlotKey(giftName, data?.effectKey, false);
+
+        if (slotKey === 'club') {
+          addLog(`🧡 @${sender} bergabung Club (Love Oren)! • Hantu Muncul!${data?.isTest ? ' (Tes)' : ''}`, 'club', `@${sender}`, 'bergabung Club (Love Oren)! • Hantu Muncul!');
+          triggerClubJoinGhost(sender);
+          return;
+        }
+
         const slotInfo = slotKey && slotKey !== DEFAULT_FALLBACK_SLOT_KEY ? getVideoSlotByKey(slotKey) : null;
         const label = slotInfo ? slotInfo.label : giftName;
         const emoji = slotInfo ? slotInfo.emoji : '👻';
